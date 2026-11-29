@@ -298,7 +298,7 @@
       "origin_path": "behavioral-health-app/tests/boot-test.mjs",
       "origin_sha256": "19930f824c8052a9e734eec0ab17bcb827b60d1bb8167988184e6a1bb9c0911e",
       "local_path": "tests/boot-test.mjs",
-      "local_sha256": "4ae949c1ef4a25b32ae493725e85a4b17ebfa08f64d34f9530478038d5359dbe",
+      "local_sha256": "f7ff7f36ac75b24b120eaaf648ca726a04e97e73f98b484a10063263276d961b",
       "note": "Same structure; this product's settings, health answer and refusals."
     },
     {
