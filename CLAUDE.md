@@ -119,6 +119,12 @@ Mission abroad (what it needs first, with the donation button), Food and mercy (
 same cards (`TEMPLATE_ORDER` in `server/pages.mjs`) and the first button: one gold, light only (rule 5), the ministry's own words. The style is part of
 the page's copy, read by a person with the rest (rule 2). 0013's `lm.page_clean` is kept whole as `lm.page_clean_0013`; the new one wraps it.
 
+## Grant projects (owner, 2026-11-29)
+
+Ben: setting up a grant should take a couple of clicks, and the projects should be as easy to find as folders of files. A person can start a project, find grants, save while they write, and upload or download the documents for any kind of grant.
+
+This sits beside the money grants in `migrations/0008_giving_ledger.sql`. Those rows are gifts the board votes on. A project here is an application the team or a ministry is writing. The public list (`/grants`) shows only facts that were stored. The eight seeded rows are the team's own list, in the words that were given, and a fact that was not given is left blank. A person on the team edits that list and the shared queue. A ministry writes its own projects. The seven sections and four tracks of the master proposal are the outline a new project starts with. Eden may draft those sections from the facts already saved. The call goes out only from the server, through the writing service named in `server/eden-engine.mjs`. With no key, the draft uses only those facts and says so. Nothing is kept until the person saves. Files live in the database unless `GRANT_STORAGE` is `local` or `s3`.
+
 ## Installable app
 
 The site installs to a phone (founder, 2026-10-18: "Make sure the app is downloadable to a phone"). The pattern is Cross Universal's D-290,

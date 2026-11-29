@@ -4,7 +4,7 @@
    text is never markup. No inline script, no style attribute, nothing from anyone else's server (every face is in /fonts, every
    picture is drawn here as inline SVG). */
 import { verse } from "./scripture.mjs";
-import { PRODUCT, CATEGORIES, KIND, KINDS, STATES, COUNTRIES, countryName, placeWords, focusLabel, categoryLabel, dateWords, CRISIS, NO_MONEY, STAY_SAFE, WORDS, money, methodLabel, receiptCode, GRANT_STATUS } from "../public/js/pure.js";
+import { PRODUCT, CATEGORIES, KIND, KINDS, STATES, COUNTRIES, countryName, placeWords, focusLabel, categoryLabel, dateWords, CRISIS, NO_MONEY, STAY_SAFE, WORDS, money, methodLabel, receiptCode, GRANT_STATUS, GRANT_FOCUS } from "../public/js/pure.js";
 import { NONPROFIT_LINE, FLAGS, statusLine, deductibleAnswer, FOUNDER } from "./words.mjs";
 import { BOARD } from "./board-members.mjs";
 import { TERMS, PRIVACY, DRAFT_LINE, LAST_CHANGED } from "./legal.mjs";
@@ -75,7 +75,7 @@ ${image ? "" : `<meta property="og:image:width" content="1200">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top"><div class="wrap wide">
 <a class="lock" href="/" aria-label="${e(PRODUCT.name)}, home">${MARK}<span class="words"><span class="name">${e(PRODUCT.name)}</span><span class="small">${e(PRODUCT.domain)}</span></span></a>
-<nav class="nav" aria-label="Main"><a href="/ministries"${nav === "ministries" ? ' aria-current="page"' : ""}>Ministries</a><a href="/board"${nav === "board" ? ' aria-current="page"' : ""}>Board</a><a href="/giving"${nav === "giving" ? ' aria-current="page"' : ""}>Giving</a><a href="/me"${nav === "me" ? ' aria-current="page"' : ""}>My ministry</a>${donate ? `<a class="btn small donate" href="/give"${nav === "give" ? ' aria-current="page"' : ""}>${e(DONATE)}</a>` : ""}<a class="btn small${donate ? " ghost" : ""}" href="/join"${nav === "join" ? ' aria-current="page"' : ""}>Join the network</a></nav>
+<nav class="nav" aria-label="Main"><a href="/ministries"${nav === "ministries" ? ' aria-current="page"' : ""}>Ministries</a><a href="/board"${nav === "board" ? ' aria-current="page"' : ""}>Board</a><a href="/grants"${nav === "grants" ? ' aria-current="page"' : ""}>Grants</a><a href="/projects"${nav === "projects" ? ' aria-current="page"' : ""}>Projects</a><a href="/giving"${nav === "giving" ? ' aria-current="page"' : ""}>Giving</a><a href="/me"${nav === "me" ? ' aria-current="page"' : ""}>My ministry</a>${donate ? `<a class="btn small donate" href="/give"${nav === "give" ? ' aria-current="page"' : ""}>${e(DONATE)}</a>` : ""}<a class="btn small${donate ? " ghost" : ""}" href="/join"${nav === "join" ? ' aria-current="page"' : ""}>Join the network</a></nav>
 </div></header>
 <main id="main" tabindex="-1">
 ${body}
@@ -87,7 +87,7 @@ ${verse("jas_1_27","small")}
 <p class="line">${e(NONPROFIT_LINE)}</p>
 <p>${e(CRISIS)}</p>
 </div>
-<p class="links"><a href="/ministries">Ministries</a> <a href="/board">Board</a> <a href="/giving">Giving</a> ${donate ? `<a href="/give">${e(DONATE)}</a> ` : ""}<a href="/join">Join the network</a> <a href="/terms">Terms</a> <a href="/privacy">Privacy</a> <a href="${e(PRODUCT.da.url)}" rel="noopener">${e(PRODUCT.da.name)}</a></p>
+<p class="links"><a href="/ministries">Ministries</a> <a href="/board">Board</a> <a href="/grants">Grants</a> <a href="/projects">Projects</a> <a href="/giving">Giving</a> ${donate ? `<a href="/give">${e(DONATE)}</a> ` : ""}<a href="/join">Join the network</a> <a href="/terms">Terms</a> <a href="/privacy">Privacy</a> <a href="${e(PRODUCT.da.url)}" rel="noopener">${e(PRODUCT.da.name)}</a></p>
 </div>
 </div></footer>
 <script type="module" src="/js/pwa.js"></script>
@@ -271,6 +271,55 @@ ${giveStrip(donate, "Linked Ministries' board may fund asks like this one from g
 
 export function missingPostPage({ base = "", donate = false } = {}) {
   return layout({ title: "Not on the board", nav: "board", base, noindex: true, donate, body: `<div class="wrap"><div class="empty card">${ART_EMPTY}<h1>That post is not on the board</h1><p>It may be closed, or past its day. Look at the board for what is open now.</p><p class="row center"><a class="btn" href="/board">See the board</a></p></div></div>` });
+}
+
+/* ---- grants a ministry can apply for: the public list, and one grant ----------------------------------------------------------- */
+const focusLabelOf = (id) => (GRANT_FOCUS.find((x) => x[0] === id) || ["", ""])[1];
+const officialHref = (u) => /^https:\/\/\S+$/i.test(String(u || "")) ? String(u) : "";
+function grantFacts(g) {
+  const bits = [g.deadline_note, g.urgent ? "Urgent priority" : "", g.award_note, g.eligibility, g.funder, focusLabelOf(g.focus), g.requirements].filter(Boolean);
+  return bits.map((b) => `<p>${e(b)}</p>`).join("");
+}
+function grantCard(g) {
+  const url = officialHref(g.official_url);
+  return `<article class="card folder" data-grant="${e(g.id)}" data-saved="${g.saved ? "true" : "false"}">
+<h2><a href="/grants/${e(g.id)}">${e(g.title)}</a></h2>
+${grantFacts(g)}
+${url ? `<p><a href="${e(url)}" rel="noopener">Official page</a></p>` : `<p class="quiet">No official page is on file yet.</p>`}
+<p class="row"><a class="btn small" href="/projects?from=${e(g.id)}">Start a project</a></p>
+</article>`;
+}
+export function grantsPage({ grants = [], filters: f = {}, base = "", donate = false } = {}) {
+  const filtered = !!(f.q || f.focus || f.when);
+  const list = grants.length ? grants.map(grantCard).join("\n") : `<div class="empty card"><h2>No grants match</h2><p>Try a different word, or clear the filters.</p>${filtered ? `<p><a class="btn ghost" href="/grants">Clear</a></p>` : ""}</div>`;
+  const body = `<div class="wrap wide">
+<div class="pagehead"><h1 class="rise">Find grants</h1>
+<p class="lead rise">These are grants a ministry can apply for. This page does not take any money.</p></div>
+<form class="filters card" method="get" action="/grants" role="search">
+<div class="field search"><label for="g-q">Search</label><div class="searchrow"><input id="g-q" name="q" type="search" maxlength="80" value="${e(f.q || "")}" autocomplete="off"><button class="btn" type="submit">Find</button></div></div>
+<div class="grid">
+<div class="field"><label for="g-focus">Focus</label><select id="g-focus" name="focus">${options(GRANT_FOCUS, f.focus || "", "Any focus")}</select></div>
+<div class="field"><label for="g-when">Due</label><select id="g-when" name="when">${options([["soon", "Due in 30 days"], ["later", "Later"], ["urgent", "Urgent"]], f.when || "", "Any time")}</select></div>
+</div>
+</form>
+<div class="drive grid" id="grant-list">${list}</div>
+<div id="grant-tools"></div>
+</div>`;
+  return layout({ title: "Find grants", body, script: "/js/grants.js", nav: "grants", base, path: "/grants", donate, description: "Grants a ministry can apply for, with the due date and a link when one is on file." });
+}
+export function grantPage({ grant: g, base = "", donate = false } = {}) {
+  const url = officialHref(g.official_url);
+  const body = `<div class="wrap">
+<nav class="crumbs" aria-label="Where you are"><a href="/grants">Find grants</a> <span class="quiet" aria-hidden="true">/</span> <span>${e(g.title)}</span></nav>
+<article class="card folder" data-grant="${e(g.id)}" data-saved="${g.saved ? "true" : "false"}">
+<h1>${e(g.title)}</h1>
+${grantFacts(g)}
+${g.deadline ? `<p>Due ${e(dateWords(g.deadline))}</p>` : ""}
+${url ? `<p><a href="${e(url)}" rel="noopener">Official page</a></p>` : `<p class="quiet">No official page is on file yet.</p>`}
+<p class="row"><a class="btn" href="/projects?from=${e(g.id)}">Start a project</a><a class="btn ghost" href="/grants">All grants</a></p>
+</article>
+</div>`;
+  return layout({ title: g.title, body, script: "/js/grants.js", nav: "grants", base, path: "/grants/" + g.id, donate, description: g.title });
 }
 
 /* ---- the signed-in pages: a shell, and a script that builds the rest from the API ------------------------------------------------ */

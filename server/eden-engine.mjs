@@ -31,3 +31,29 @@ export async function createMessage(request, env = process.env, { timeoutMs = 60
   let j = null; try { j = await r.json(); } catch (e) { throw new EngineError(502, "unreadable"); }
   return j;
 }
+
+/* Grant drafts use a separate key and a chat-completions host, so the writing helper above is unchanged.
+   The default model is the free tier. GRANT_DRAFT_MODEL and GRANT_DRAFT_BASE_URL can point elsewhere.
+   With no key, the caller writes from the saved facts and does not call out. The key is never logged. */
+export const DEFAULT_GRANT_MODEL = "gemini-2.0-flash";
+export const DEFAULT_GRANT_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
+export const grantKeyIsSet = (env = process.env) => String(env.GRANT_DRAFT_KEY || "").trim().length >= 10;
+export const grantModelName = (env = process.env) => String(env.GRANT_DRAFT_MODEL || "").trim() || DEFAULT_GRANT_MODEL;
+const grantBase = (env) => String(env.GRANT_DRAFT_BASE_URL || "").trim().replace(/\/+$/, "") || DEFAULT_GRANT_BASE;
+
+/** one chat-completions call. Returns { text, inTokens, outTokens } or throws EngineError. */
+export async function createGrantDraft({ system, user }, env = process.env, { timeoutMs = 60000 } = {}) {
+  const key = String(env.GRANT_DRAFT_KEY || "").trim();
+  if (key.length < 10) throw new EngineError(0, "no_key");
+  const body = JSON.stringify({ model: grantModelName(env), temperature: 0, messages: [{ role: "system", content: system }, { role: "user", content: user }] });
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  let r;
+  try { r = await fetch(grantBase(env) + "/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body, signal: ctl.signal }); }
+  catch (e) { throw new EngineError(0, e && e.name === "AbortError" ? "timeout" : "network"); }
+  finally { clearTimeout(timer); }
+  if (!r.ok) { try { await r.arrayBuffer(); } catch (e) { /* the body is not kept */ } throw new EngineError(r.status, "http"); }
+  let j = null; try { j = await r.json(); } catch (e) { throw new EngineError(502, "unreadable"); }
+  const text = j && j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
+  const usage = j && j.usage || {};
+  return { text: String(text || ""), inTokens: Number(usage.prompt_tokens) || 0, outTokens: Number(usage.completion_tokens) || 0 };
+}

@@ -189,6 +189,9 @@ export const GRANT_STATUS = { proposed: "Proposed. Waiting for a different perso
 export const waitingCount = (n) => `${n} waiting for review`;
 
 /* every sentence the pages say by themselves; the tests read all of them */
+export const GRANT_FOCUS = [["youth", "Youth"], ["tech", "Kids tech lab"], ["faith", "Faith and community"], ["housing", "Housing"]];
+export const APP_STATUS = { queued: "Queued", drafting: "Writing", needs_review: "Needs review", ready: "Ready", submitted: "Submitted" };
+
 export const WORDS = {
   joinTitle: "Join the network",
   joinLead: "Type your email. We will send a six-number code. There is no password to remember.",

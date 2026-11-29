@@ -111,6 +111,17 @@ const REFUSALS = {
   no_such_gift: [404, "That gift was not found."],
   no_such_grant: [404, "That grant was not found."],
   not_you: [403, "A record is written under your own name."],
+  no_such_catalog: [404, "That grant was not found."],
+  no_such_application: [404, "That project was not found."],
+  scope_not_known: [422, "Choose the team list or your ministry."],
+  sections_not_readable: [422, "A section is missing its heading, or it is too long."],
+  title_needed: [422, "Give it a short name."],
+  focus_not_known: [422, "Choose a focus from the list, or leave it blank."],
+  status_not_known: [422, "Choose a status from the list."],
+  file_kind: [415, "Choose a document or a picture. That kind of file is not kept."],
+  file_too_big: [413, "That file is too big. Keep it under 8 MB."],
+  file_empty: [400, "That file is empty."],
+  too_many_files: [409, "A project holds 40 files. Remove one first."],
 };
 
 /** Map a thrown error to { status, body } for the API. Never leaks a stack, a table name or a value. */
