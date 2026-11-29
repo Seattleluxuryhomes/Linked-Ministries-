@@ -2,7 +2,7 @@
 /* tests/browser-desktop-test.mjs: the site on a computer, 1440 by 900, in a real Chromium: every public page and every signed-in page
    (the poster's page and forms, the join form, Review, Money). Nothing scrolls sideways; no line of reading
    copy runs past about 80 characters; content sits in a centred column that is never wider than 1120 pixels; the top of the page puts
-   the ways around beside the name and the Join button at the right edge of the column; Scripture is a quiet quotation with its own
+   the ways around (including Grants) beside the name and the Join button at the right edge of the column; Scripture is a quiet quotation with its own
    gold line, not a browser's indented block; the first thing on a page starts a steady distance below the top line; and a phone at 390
    is as it was (the same nav, no sideways scroll, every button 44 pixels or taller).
    LM_SHOTS=<dir> writes a screenshot of each page.   LEXOS_DB_NAME=linkedm_t_<mine> node tests/browser-desktop-test.mjs */
@@ -64,8 +64,8 @@ for (const [name, url, who, wait, act] of PAGES) {
   ok(cols.length > 0 && Math.max(...cols) <= 1120 && (await v.page.evaluate(() => document.querySelector("main .wrap, main article .wrap").getBoundingClientRect().left)) >= 150, `${name}: content sits in a centred column no wider than 1120 pixels`, cols);
   /* the top of the page */
   const lock = await box(v.page, ".top .lock"), links = await v.page.evaluate(() => [...document.querySelectorAll(".top .nav a:not(.btn)")].map((a) => { const r = a.getBoundingClientRect(); return { x: r.x, r: r.right }; })), join = await box(v.page, ".top .nav a.btn"), wrap = await box(v.page, ".top .wrap");
-  ok(links.length === 4 && links[0].x - lock.r <= 60 && links[0].x > lock.r, `${name}: the ways around (Ministries, Board, Giving, My ministry) sit beside the name, not across the page from it`, { gap: links[0].x - lock.r });
-  ok(Math.abs(join.r - (wrap.r - 16)) <= 2 && join.x > links[2].r + 100, `${name}: the Join button sits at the right edge of the column, apart from the links and not floating`, { joinRight: join.r, edge: wrap.r - 16 });
+  ok(links.length === 5 && links[0].x - lock.r <= 60 && links[0].x > lock.r, `${name}: the ways around (Ministries, Board, Grants, Giving, My ministry) sit beside the name, not across the page from it`, { gap: links[0].x - lock.r });
+  ok(Math.abs(join.r - (wrap.r - 16)) <= 2 && join.x > links[links.length - 1].r + 16, `${name}: the Join button sits at the right edge of the column, apart from the links and not floating`, { joinRight: join.r, edge: wrap.r - 16 });
   ok(Math.abs(lock.h - join.h) < 30 && Math.abs((lock.y + lock.h / 2) - (join.y + join.h / 2)) <= 3, `${name}: the name and the Join button are centred on one line`);
   /* the first thing on the page starts a steady distance below the top line */
   const gap = await v.page.evaluate(() => { const top = document.querySelector(".top").getBoundingClientRect().bottom; const first = [...document.querySelectorAll("main h1, main .eyebrow, main .draft, main .back, main .note, main .card, main .empty")].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.getBoundingClientRect().top).sort((a, b) => a - b)[0]; return Math.round(first - top); });

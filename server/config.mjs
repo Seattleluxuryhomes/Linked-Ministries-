@@ -27,6 +27,12 @@ export function checkConfig(env = process.env) {
     const csp = str(env.LEXOS_CSP || "enforce").toLowerCase();
     if (csp !== "enforce") fail.push(`LEXOS_CSP is "${csp}". Production enforces the content-security policy; leave it unset or set it to enforce.`);
     if (str(env.ZEFFY_GIVE_URL) && !/^https:\/\/([^\s/]+\.)?zeffy\.com(\/\S*)?$/i.test(str(env.ZEFFY_GIVE_URL))) fail.push("ZEFFY_GIVE_URL must be the Zeffy donation form's own address, starting https:// and on zeffy.com. Leave it empty until there is one.");
+    if (str(env.EDEN_ROUTER_KEY) && str(env.EDEN_ROUTER_KEY).length < 10) fail.push("EDEN_ROUTER_KEY is shorter than 10 characters. Leave it empty until you have one.");
+    if (str(env.EDEN_ROUTER_BASE_URL)) {
+      let u = null; try { u = new URL(str(env.EDEN_ROUTER_BASE_URL)); } catch (e) { u = null; }
+      if (!u || u.protocol !== "https:") fail.push("EDEN_ROUTER_BASE_URL must start with https://. Leave it empty to use the default.");
+      if (/key=|token=/i.test(str(env.EDEN_ROUTER_BASE_URL))) fail.push("EDEN_ROUTER_BASE_URL must not carry a key. Put the key in EDEN_ROUTER_KEY.");
+    }
     if (str(env.KPI_READ_TOKEN) && str(env.KPI_READ_TOKEN).length < 16) fail.push("KPI_READ_TOKEN is shorter than 16 characters; it opens the operator's health detail.");
   }
   const t = dbTls(env, dbUrl(env));

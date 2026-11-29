@@ -59,6 +59,7 @@ function codeStep(to) {
 }
 
 function signedIn(me) {
+  if (next === "/grants" || next === "/grants/queue") return location.assign(next);
   if (me.ministry) { if (new URLSearchParams(location.search).has("next")) return location.assign(next); return location.assign("/me"); }
   if (me.steward && !wantsMinistry) {
     const slot = h("div", { class: "install-slot" });

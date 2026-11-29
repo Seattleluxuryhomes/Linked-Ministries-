@@ -5,7 +5,7 @@
 import { asUser, asAdmin } from "./db.mjs";
 import { whoami, limited, validEmail } from "./auth.mjs";
 import { sendEmail, emailConfigured } from "./mail.mjs";
-import { CATEGORY_IDS, STATE_CODES, COUNTRY_CODES, KINDS, REPORT_REASONS, FOCUS_IDS, VERIFY_FORMS } from "../public/js/pure.js";
+import { CATEGORY_IDS, STATE_CODES, COUNTRY_CODES, KINDS, REPORT_REASONS, FOCUS_IDS, VERIFY_FORMS, GRANT_FOCUS_IDS } from "../public/js/pure.js";
 import { answerEmail, inviteEmail, reportEmail } from "./emails.mjs";
 import { boardPost } from "./board.mjs";
 import express from "express";
@@ -15,7 +15,7 @@ import { parseCents, receiptCode, methodLabel, GIFT_METHODS } from "../public/js
 import { receiptEmail } from "./emails.mjs";
 import { toCsv, dollars } from "../lib/csv.mjs";
 import { noticeEmail } from "../lib/email.mjs";
-import { runEden, JOBS as EDEN_JOBS, FREEFORM as EDEN_FREEFORM } from "./eden.mjs";
+import { runEden, JOBS as EDEN_JOBS, FREEFORM as EDEN_FREEFORM, runGrantDraft } from "./eden.mjs";
 import { keyIsSet } from "./eden-engine.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -401,5 +401,108 @@ export function mount(app, { wrap, publicBase, env = process.env, now = () => Da
     if (!EMAIL.test(email)) throw bad("That email address does not look right.", 422, "email_not_readable");
     await one(req, "select lm.steward_set($1, $2)", [email, (req.body || {}).on !== false]);
     return { ok: true };
+  });
+
+  /* ---- outside grants: the catalog is public (see index.mjs). These doors change it, or write a draft. The database decides. ---- */
+  const opportunityFields = (b) => {
+    const name = str(b.name, 160);
+    if (name.length < 3) throw bad("Type the name of the grant.", 422, "name_needed");
+    const kind = str(b.deadline_kind, 8);
+    if (kind !== "due" && kind !== "loi") throw bad("Choose a due date or a letter of intent.", 422, "not_valid");
+    const focus = str(b.focus, 20);
+    if (!GRANT_FOCUS_IDS.includes(focus)) throw bad("Choose a focus.", 422, "not_valid");
+    const deadline = str(b.deadline, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) throw bad("Type the due date as a year, a month and a day.", 422, "not_valid");
+    const amount = str(b.amount, 20);
+    return { name, funder: str(b.funder, 160), deadline, kind, cents: amount ? dollarsField(b.amount, "amount") : null, focus, eligibility: str(b.eligibility, 300), urgent: b.urgent === true || b.urgent === "1" || b.urgent === "true" };
+  };
+  const queueItems = async (req) => ((await one(req, "select lm.queue_list() as q")).q || {}).items || [];
+  const logDraft = async (req, r) => { if (r && r.outcome) await one(req, "select lm.eden_log($1,$2,$3,$4)", ["grant_draft", r.outcome, r.inTokens || 0, r.outTokens || 0]); };
+  const edenLimited = async (req) => {
+    const perHour = Math.max(1, Number(env.EDEN_LIMIT_HOUR) || 8), perDay = Math.max(1, Number(env.EDEN_LIMIT_DAY) || 40);
+    if (await limited(`eden-h:${req.user.id}`, perHour, 3600 * 1000) || await limited(`eden-d:${req.user.id}`, perDay, 24 * 3600 * 1000)) {
+      await one(req, "select lm.eden_log($1,'too_many',0,0)", ["grant_draft"]);
+      throw bad("You have asked Eden a lot. Try again in a while.", 429, "too_many");
+    }
+  };
+
+  post("/api/grants/admins", async (req) => {
+    const email = str((req.body || {}).email, 254).toLowerCase();
+    if (!EMAIL.test(email)) throw bad("That email address does not look right.", 422, "email_not_readable");
+    await one(req, "select lm.grant_admin_set($1,$2)", [email, (req.body || {}).on !== false]);
+    return { ok: true };
+  });
+  post("/api/grants/queue", async (req) => {
+    const r = await one(req, "select lm.queue_add($1) as id", [id((req.body || {}).opportunity_id)]);
+    return { ok: true, id: r.id, words: "Added to the queue." };
+  }, 201);
+  post("/api/grants/queue/:id/move", async (req) => {
+    const dir = Number((req.body || {}).dir);
+    if (dir !== -1 && dir !== 1) throw bad("Move it up or down.", 422, "not_valid");
+    await one(req, "select lm.queue_move($1,$2)", [id(req.params.id), dir]);
+    return { ok: true };
+  });
+  post("/api/grants/queue/:id/sections", async (req) => {
+    const b = req.body || {}, sections = {};
+    for (const k of ["summary", "need", "plan", "close"]) if (b[k] != null) sections[k] = str(b[k], 2000);
+    if (!Object.keys(sections).length) throw bad("Type the words to keep.", 422, "need_words");
+    await one(req, "select lm.queue_sections($1,$2::jsonb)", [id(req.params.id), JSON.stringify(sections)]);
+    return { ok: true, words: "Saved." };
+  });
+  post("/api/grants/queue/:id/status", async (req) => {
+    const status = str((req.body || {}).status, 20);
+    const words = { ready: "Marked approved and ready.", submitted: "Marked submitted.", needs_review: "Back to needs review.", queued: "Back in the queue." };
+    if (!words[status]) throw bad("That change is not allowed for this application.", 409, "status_change_not_allowed");
+    await one(req, "select lm.queue_status($1,$2)", [id(req.params.id), status]);
+    return { ok: true, status, words: words[status] };
+  });
+  get("/api/grants/queue", async (req) => (await one(req, "select lm.queue_list() as q")).q);
+  app.get("/api/grants/queue/export", wrap(async (req, res) => {
+    need(req);
+    const q = (await one(req, "select lm.queue_list() as q")).q;
+    res.set({ "cache-control": "no-store", "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="grant-queue.json"' });
+    res.json({ about: "The grant queue and its drafts, on the day you asked.", made_on: new Date().toISOString(), items: q.items || [] });
+  }));
+  app.post("/api/grants/queue/:id/draft", wrap(async (req, res) => {
+    need(req);
+    const itemId = id(req.params.id);
+    const item = (await queueItems(req)).find((x) => x.id === itemId);
+    if (!item) throw bad("That application was not found.", 404, "no_such_application");
+    if (item.status === "submitted") throw bad("That one is marked submitted. Move it back to ready if you need to change the words.", 409, "status_change_not_allowed");
+    const note = str((req.body || {}).note, 1500);
+    await edenLimited(req);
+    const back = item.status === "drafting" ? "queued" : item.status;
+    if (item.status !== "drafting") await one(req, "select lm.queue_status($1,'drafting')", [itemId]);
+    let r;
+    try { r = await runGrantDraft({ row: item, notes: note, env }); }
+    catch (e) { await one(req, "select lm.queue_status($1,$2)", [itemId, back]); throw e; }
+    await logDraft(req, r);
+    if (!r.body || !r.body.ok || !r.body.draft) {
+      await one(req, "select lm.queue_status($1,$2)", [itemId, back]);
+      return res.set("cache-control", "no-store").status(r.status || 502).json(r.body || { ok: false, words: "Eden could not write that now. Nothing was saved." });
+    }
+    await one(req, "select lm.queue_save_draft($1,$2::jsonb,$3,$4)", [itemId, JSON.stringify(r.body.draft), !!r.body.sample, note]);
+    res.set("cache-control", "no-store").status(200).json({ ok: true, status: "needs_review", sample: !!r.body.sample, draft: r.body.draft, mark: r.body.mark, grade: r.body.grade, words: r.body.sample ? r.body.mark : "The draft is saved on this row. Read it before you use it." });
+  }));
+  app.post("/api/grants/:id/try", wrap(async (req, res) => {
+    need(req);
+    const row = (await one(req, "select lm.catalog_one($1) as g", [id(req.params.id)])).g;
+    await edenLimited(req);
+    const r = await runGrantDraft({ row, notes: "", env });
+    await logDraft(req, r);
+    res.set("cache-control", "no-store").status(r.status).json(r.body);
+  }));
+  post("/api/grants", async (req) => {
+    const f = opportunityFields(req.body || {});
+    await slow(req, "grant-catalog", 40);
+    const r = await one(req, "select lm.opportunity_save($1,$2,$3,$4::date,$5,$6,$7,$8,$9) as id", [null, f.name, f.funder, f.deadline, f.kind, f.cents, f.focus, f.eligibility, f.urgent]);
+    let queue_id = null;
+    if ((req.body || {}).queue === true) queue_id = (await one(req, "select lm.queue_add($1) as id", [r.id])).id;
+    return { ok: true, id: r.id, queue_id, words: queue_id ? "Added to the queue." : "Saved." };
+  }, 201);
+  post("/api/grants/:id", async (req) => {
+    const f = opportunityFields(req.body || {});
+    await one(req, "select lm.opportunity_save($1,$2,$3,$4::date,$5,$6,$7,$8,$9)", [id(req.params.id), f.name, f.funder, f.deadline, f.kind, f.cents, f.focus, f.eligibility, f.urgent]);
+    return { ok: true, words: "Saved." };
   });
 }
