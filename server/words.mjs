@@ -110,6 +110,11 @@ const REFUSALS = {
   url_not_readable: [422, "That link must start with https://."],
   no_such_gift: [404, "That gift was not found."],
   no_such_grant: [404, "That grant was not found."],
+  no_such_opportunity: [404, "That grant was not found."],
+  no_such_application: [404, "That application was not found."],
+  grant_admin_required: [403, "Only a person who manages the grant queue can do that."],
+  last_grant_admin: [409, "Keep one person who can manage the grant queue. Add someone else first."],
+  already_queued: [409, "That grant is already in the queue."],
   not_you: [403, "A record is written under your own name."],
 };
 

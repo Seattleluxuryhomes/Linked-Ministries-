@@ -18,7 +18,8 @@ import { toCsv, cell, dollars } from "../lib/csv.mjs";
 import { money, parseCents, receiptCode } from "../public/js/pure.js";
 import { cleanFilters } from "../server/board.mjs";
 import { dayLimits } from "../server/api.mjs";
-import { frontPage, boardPage, postPage, missingPostPage, shellPage, notFoundPage, termsPage, privacyPage, e, postCard, MARK, ministryPage, givingPage, givePage, takeDonationsPage, givingChart, FRONT_IMG } from "../server/pages.mjs";
+import { frontPage, boardPage, postPage, missingPostPage, shellPage, notFoundPage, termsPage, privacyPage, e, postCard, MARK, ministryPage, givingPage, givePage, takeDonationsPage, givingChart, FRONT_IMG, grantsPage } from "../server/pages.mjs";
+import { ROUTER_MODEL_DEFAULT, ROUTER_BASE_DEFAULT, chatBody, keyIsSet, routerOn } from "../server/eden-engine.mjs";
 import { noticeEmail } from "../lib/email.mjs";
 import { signInEmail, answerEmail, inviteEmail, reportEmail } from "../server/emails.mjs";
 import { TERMS, PRIVACY, DRAFT_LINE } from "../server/legal.mjs";
@@ -94,9 +95,10 @@ const built = {
   boardFiltered: boardPage({ result: result([], { kind: "ask", q: "zebra" }) }), post: postPage({ post: sample[0] }), missing: missingPostPage(), notFound: notFoundPage(),
   giving: givingPage({ giving: sampleGiving }), givingOpen: givingPage({ giving: { ...sampleGiving, door_open: true, registration_number: "WA-123456", registration_date: "2026-10-01", form990_url: "https://example.org/990.pdf" } }), givingEmpty: givingPage({ giving: { ...sampleGiving, money_cents: 0, money_count: 0, in_kind_count: 0, granted_cents: 0, granted_count: 0, paid_cents: 0, grants: [], months: months.map((m) => ({ ...m, gifts_cents: 0, grants_cents: 0 })) } }), give: givePage({ open: false }), takeDonations: takeDonationsPage({ notice: "notices@linkedm.example" }), giveOpen: givePage({ open: true, notice: "notices@linkedm.example" }), ministry: ministryPage({ page: samplePage, notice: "notices@linkedm.example" }), ministryOpen: ministryPage({ page: samplePage, giving: { open: true } }), ministryPreview: ministryPage({ page: samplePage, preview: true }), terms: termsPage({ notice: "notices@linkedm.example" }), privacy: privacyPage({ notice: "notices@linkedm.example" }), termsNoAddress: termsPage({}),
   join: shellPage({ title: "Join the network", script: "/js/join.js", nav: "join" }), me: shellPage({ title: "Your ministry", script: "/js/me.js", nav: "me" }), steward: shellPage({ title: "Waiting to be read", script: "/js/steward.js" }),
+  grants: grantsPage({ grants: [{ id: "44444444-4444-4444-8444-444444444444", name: "Community Projects Grant", funder: "Community Projects Grant", deadline: "2026-12-15", deadline_kind: "due", max_award_cents: 2500000, focus: "faith", eligibility: "Open to faith-based organizations", urgent: false }, { id: "55555555-5555-4555-8555-555555555555", name: "Washington Nonprofits' Youth Initiatives", funder: "Washington Nonprofits' Youth Initiatives", deadline: "2026-12-01", deadline_kind: "due", max_award_cents: null, focus: "youth", eligibility: "", urgent: true }], total: 2, filters: { q: "", focus: "", kind: "", urgent: false, by: "" }, signedIn: false }),
 };
 for (const [name, html] of Object.entries(built)) {
-  const bad = checkPage(html, { money: /^(giving|give|takeDonations|ministryOpen|front)/.test(name) }); ok(bad.length === 0, `page ${name}: nothing banned, no inline script, no style attribute, no other host, never tax-deductible or write-off`, bad);
+  const bad = checkPage(html, { money: /^(giving|give|takeDonations|ministryOpen|front|grants)/.test(name) }); ok(bad.length === 0, `page ${name}: nothing banned, no inline script, no style attribute, no other host, never tax-deductible or write-off`, bad);
   ok(html.includes(NONPROFIT_LINE) && html.includes("If someone is in danger, call 911. If someone is thinking of hurting themselves, call or text 988."), `page ${name}: the nonprofit line and the emergency line are in the footer`);
   ok(/<title>[^<]{3,}<\/title>/.test(html) && /<meta name="viewport"/.test(html) && /<html lang="en">/.test(html) && /<meta name="color-scheme" content="light">/.test(html), `page ${name}: a title, a viewport, a language and a light colour scheme`);
   ok(/Linked Ministries/.test(html) && /<svg class="mark"/.test(html), `page ${name}: the name and the mark`);
@@ -265,7 +267,15 @@ for (const p of everything.filter((x) => x !== path.join("tests", "unit-test.mjs
   const t = read(p);
   ok(!MODEL_NAME.test(t), `${p}: no model name`);
 }
-ok(MODEL_NAME.test(read("server/eden-engine.mjs")) && !/\b(sonnet|haiku|fable|gpt|gemini|openai|llama|mistral)\b/i.test(read("server/eden-engine.mjs")) && /ANTHROPIC_API_KEY/.test(read("server/eden-engine.mjs")), "the model and its company are named in one server file, and only the one model Eden uses");
+{
+  const engine = read("server/eden-engine.mjs");
+  ok(/ANTHROPIC_API_KEY/.test(engine) && /EDEN_ROUTER_KEY/.test(engine) && /claude-opus-5-5/.test(engine), "both writing-helper keys, and the older model, are named in the one server file");
+  ok(ROUTER_MODEL_DEFAULT === "gemini-2.5-flash" && /generativelanguage\.googleapis\.com\/v1beta\/openai$/.test(ROUTER_BASE_DEFAULT), "the free-tier default model and its compatible address are named only in that file");
+  ok(!/\b(sonnet|haiku|fable|llama|mistral)\b/i.test(engine), "the engine file does not name a model the helper does not call");
+  ok(!routerOn({}) && keyIsSet({ ANTHROPIC_API_KEY: "1234567890" }) && !routerOn({ ANTHROPIC_API_KEY: "1234567890" }) && routerOn({ EDEN_ROUTER_KEY: "1234567890" }) && keyIsSet({ EDEN_ROUTER_KEY: "1234567890" }) && !keyIsSet({}), "a router key is tried first, and either key counts as set up");
+  const body = chatBody({ model: "injected", max_tokens: 50, system: "rules", output_config: { format: { schema: { type: "object" } } }, messages: [{ role: "user", content: "hello" }] }, {});
+  ok(body.model === ROUTER_MODEL_DEFAULT && body.messages[0].role === "system" && body.messages[1].content === "hello" && body.response_format.type === "json_object" && !JSON.stringify(body).includes("injected"), "the compatible call uses the server's model and drops an injected one");
+}
 for (const p of walk("public").filter((x) => /\.(js|css|svg)$/.test(x)).concat(["server/pages.mjs", "server/words.mjs", "server/api.mjs", "server/index.mjs", "server/board.mjs", "server/auth.mjs"])) { const t = read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1"); ok(!/builder\s?buy\s?box|\bloxo\b|\bbidvoice\b|cross universal/i.test(t), `${p}: the strings a person reads carry no name that stays behind the front`); }
 
 /* ---- the server listens where the host says, and the host knows how to check it ---- */

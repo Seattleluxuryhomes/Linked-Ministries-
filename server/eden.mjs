@@ -14,7 +14,7 @@
 import { isCrisis } from "./crisis.mjs";
 import { VERSES } from "./scripture.mjs";
 import { createMessage, keyIsSet, modelName, isAuthError, isBusyError, EngineError } from "./eden-engine.mjs";
-import { CRISIS } from "../public/js/pure.js";
+import { CRISIS, WORDS, awardWords, grantWhen, grantFocusLabel } from "../public/js/pure.js";
 import { verdict } from "../lib/plainwords.mjs";
 
 export const MARK_WORDS = "Eden wrote this; read it before you use it.";
@@ -23,6 +23,11 @@ export const JOBS = {
   page_words: { who: "lead", fields: { name: 120, city: 80, state: 2, tagline: 140, about: 3000, notes: 1500 }, needs: ["notes"], verse: true },
   grant_letter: { who: "treasurer", fields: { recipient: 120, amount: 20, purpose: 500, notes: 1500 }, needs: ["recipient", "notes"], verse: true },
   thank_you: { who: "treasurer", fields: { donor: 120, amount: 20, notes: 1500 }, needs: ["notes"], verse: true },
+};
+/* grant_draft is not in JOBS, so a client cannot ask for it by name and invent the card.
+   The queue route loads the card and calls runGrantDraft. */
+const INTERNAL = {
+  grant_draft: { fields: { name: 160, funder: 160, deadline: 40, deadline_kind: 40, max_award: 80, focus: 80, eligibility: 300, urgent: 8, notes: 1500 }, verse: false },
 };
 
 /* the system prompt: server-side, never sent to a page, never changed by a request */
@@ -43,12 +48,14 @@ const TASKS = {
   page_words: `Task: write the one line (5 to 140 letters, one line) and the "about" words (20 to 3000 letters) for a ministry's public page. Use only what the person typed about the ministry. If the person asks for a verse, set verse_key to the key of the one verse from the list that fits best; otherwise set it to "none".`,
   grant_letter: `Task: write a short letter from the money team of Linked Ministries to an organization, saying the board is considering a grant to it and asking for the facts the board needs (what the money will be used for, and who to contact). Use only the facts typed. Make no promise: the board has not voted, and a letter is not a vote. If the person asks for a verse, set verse_key to the key of the one verse from the list that fits best; otherwise "none".`,
   thank_you: `Task: write a short thank-you from Linked Ministries to a person who gave a gift. Thank them plainly. Say what the gift will help with only if the person typed it. Say nothing about taxes, deductions or receipts. If the person asks for a verse, set verse_key to the key of the one verse from the list that fits best; otherwise "none".`,
+  grant_draft: `Task: write four short parts of one grant application: summary, need, plan and close. Use only the facts inside the person_input tags. Never invent a rule, a dollar amount, a date, a place, or who may apply. If a fact says it is not on the card, say that in the draft and do not fill it in. Each part is one or two short sentences. Make no promise that anyone will say yes. Do not write about taxes.`,
 };
 const SCHEMAS = {
   ask_give: { title: "string", body: "string" },
   page_words: { tagline: "string", about: "string", verse_key: "string" },
   grant_letter: { letter: "string", verse_key: "string" },
   thank_you: { letter: "string", verse_key: "string" },
+  grant_draft: { summary: "string", need: "string", plan: "string", close: "string" },
 };
 const schemaFor = (job) => ({ type: "object", properties: Object.fromEntries(Object.entries(SCHEMAS[job]).map(([k, t]) => [k, { type: t }])), required: Object.keys(SCHEMAS[job]), additionalProperties: false });
 
@@ -82,14 +89,16 @@ export function pickFields(job, body) {
 export function missing(job, f) { return JOBS[job].needs.filter((k) => f[k].length < 3); }
 
 /** the messages sent to the model for one call */
+const specOf = (job) => JOBS[job] || INTERNAL[job];
 export function buildRequest(job, f, includeVerse, env = process.env) {
-  const verses = includeVerse && JOBS[job].verse ? `\nThe person asked for a verse. Choose verse_key from this list (the key only; never write the verse): ${Object.entries(VERSES).map(([k, v]) => `${k} = ${v.ref}`).join("; ")}.` : "\nThe person did not ask for a verse. Set verse_key to \"none\".";
+  const spec = specOf(job);
+  const verses = includeVerse && spec && spec.verse ? `\nThe person asked for a verse. Choose verse_key from this list (the key only; never write the verse): ${Object.entries(VERSES).map(([k, v]) => `${k} = ${v.ref}`).join("; ")}.` : "\nThe person did not ask for a verse. Set verse_key to \"none\".";
   const lines = Object.entries(f).filter(([, v]) => v).map(([k, v]) => `${k}: ${esc(v)}`).join("\n");
   return {
     model: modelName(env), max_tokens: 6000,
     system: `${SYSTEM}\n\n${TASKS[job]}`,
     output_config: { effort: "low", format: { type: "json_schema", schema: schemaFor(job) } },
-    messages: [{ role: "user", content: `<person_input>\n${lines}\n</person_input>${job === "ask_give" || !JOBS[job].verse ? "" : verses}` }],
+    messages: [{ role: "user", content: `<person_input>\n${lines}\n</person_input>${!spec || !spec.verse ? "" : verses}` }],
   };
 }
 
@@ -210,4 +219,60 @@ async function draftJob(job, f, includeVerse, env, spec) {
   const text = Object.values(draft).join(" ");
   let grade = null; try { grade = Math.round(verdict(text).grade * 10) / 10; } catch (e) { grade = null; }
   return { status: 200, body: { ok: true, job, draft, verse: v, mark: MARK_WORDS, grade }, outcome: "drafted", inTokens: inT, outTokens: outT };
+}
+
+/** the card, as facts for the draft. An amount is included only when the card has one. */
+function grantFacts(row, notes) {
+  let award = "not on the card";
+  if (row && row.max_award_cents != null && row.max_award_cents !== "") {
+    try {
+      const n = BigInt(row.max_award_cents);
+      if (n > 0n) award = `up to ${n / 100n} dollars${n % 100n === 0n ? "" : " and " + (n % 100n) + " cents"}`;
+    } catch (e) { award = "not on the card"; }
+  }
+  return {
+    name: row && row.name || "",
+    funder: (row && row.funder) || (row && row.name) || "",
+    deadline: row && row.deadline || "",
+    deadline_kind: row && row.deadline_kind === "loi" ? "letter of intent" : "due date",
+    max_award: award,
+    focus: grantFocusLabel(row && row.focus) || "",
+    eligibility: row && row.eligibility ? row.eligibility : "not on the card",
+    urgent: row && row.urgent ? "yes" : "no",
+    notes: notes || "",
+  };
+}
+
+/** a sample built only from the card, used when no key is set. It says so. */
+export function sampleDraft(row, notes) {
+  const when = grantWhen(row);
+  const award = awardWords(row && row.max_award_cents);
+  const who = row && row.eligibility ? (/\.$/.test(row.eligibility) ? row.eligibility : row.eligibility + ".") : "The card does not say who may apply.";
+  const summary = [row && row.name ? row.name + "." : "", when, row && row.urgent ? "It is marked urgent." : "", "This sample uses only the card."].filter(Boolean).join(" ");
+  const extra = String(notes || "").trim() ? " Your note is not in this sample." : "";
+  return {
+    summary,
+    need: "Say what your ministry will do. Use facts you can stand behind." + extra,
+    plan: who,
+    close: award ? award + "." : "The card does not name an amount.",
+  };
+}
+
+/** one grant draft from a catalog row the server loaded. The client does not send the card.
+    With no key, the draft is a sample and says so. Nothing here is saved: the queue route saves it when the person asked. */
+export async function runGrantDraft({ row, notes = "", env = process.env }) {
+  const note = typeof notes === "string" ? notes : "";
+  if (isCrisis([row && row.name, row && row.funder, row && row.eligibility, note].join("\n"))) {
+    return { status: 200, body: { ok: true, crisis: true, words: CRISIS }, outcome: "crisis", inTokens: 0, outTokens: 0 };
+  }
+  if (!row || !row.name) return { status: 404, body: { ok: false, reason: "not_found", words: "That grant was not found." }, outcome: null };
+  if (!keyIsSet(env)) return { status: 200, body: { ok: true, sample: true, job: "grant_draft", draft: sampleDraft(row, note), mark: WORDS.grantsSample }, outcome: "sample", inTokens: 0, outTokens: 0 };
+  const raw = grantFacts(row, note), f = {};
+  for (const [k, n] of Object.entries(INTERNAL.grant_draft.fields)) f[k] = clean(raw[k], n);
+  const r = await draftJob("grant_draft", f, false, env, INTERNAL.grant_draft);
+  if (r.body && r.body.ok && r.body.draft) {
+    for (const k of Object.keys(r.body.draft)) r.body.draft[k] = clean(r.body.draft[k], 2000);
+    r.body.sample = false;
+  }
+  return r;
 }

@@ -61,7 +61,7 @@ const browser = await launch(); const snap = shots(SHOTS);
 const cookieOf = (cl) => cl.jar().split("=").slice(1).join("=");
 const firstPost = world.ids["Ten folding tables for our Saturday meal"];
 const anyId = (extras.erin, firstPost);
-const PUBLIC = ["/", "/board", "/board?kind=ask&state=WA", "/board?q=zebra", "/board/" + firstPost, "/terms", "/privacy", "/join", "/me", "/review", "/nope", "/board/00000000-0000-4000-8000-000000000000", "/m/" + alexPage.slug, "/m/not-a-page", "/giving", "/give", "/take-donations"];
+const PUBLIC = ["/", "/board", "/board?kind=ask&state=WA", "/board?q=zebra", "/board/" + firstPost, "/terms", "/privacy", "/join", "/me", "/review", "/nope", "/board/00000000-0000-4000-8000-000000000000", "/m/" + alexPage.slug, "/m/not-a-page", "/giving", "/give", "/take-donations", "/grants", "/grants?q=youth", "/grants/queue"];
 await pool.query("select lm.report_create($1, 'scam', 'This looks wrong to me.', 'reporter@example.org')", [firstPost]);   /* so the steward's page has a report to paint */
 let pages = 0;
 for (const kind of ["phone", "desk"]) {
@@ -96,7 +96,8 @@ for (const kind of ["phone", "desk"]) {
   await c1.close();
   const fresh = client(s.base); { const { signIn } = await import("./helpers.mjs"); await signIn(fresh, null, "newcomer@example.org", { smtp }); }
   const c2 = await who(fresh, ["/join", "/me"], "a person with no ministry yet"); await c2.close();
-  const c3 = await who(world.sam, ["/review", "/me", "/money"], "a steward's"); await c3.close();
+  await pool.query("select lm.make_grant_admin('sam@linkedm.example')");
+  const c3 = await who(world.sam, ["/review", "/me", "/money", "/grants/queue"], "a steward's"); await c3.close();
   const c4 = await who(world.c["blake@bravo.example"], [`/board/${firstPost}`], "an answering ministry's");
   await c4.page.click("a[data-answer]"); await c4.page.waitForSelector("form textarea[name=words]"); { const bad = await lightCheck(c4.page); pages++; ok(bad.length === 0, `${kind}: the answer form is light`, bad.slice(0, 3)); } await c4.close();
 }

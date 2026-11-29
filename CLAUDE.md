@@ -77,7 +77,7 @@ Founder, 2026-10-18: "So if a ministry wants something or needs something we nee
     offered only the kinds the person's role may have, and checked again after) chooses ask, give, grant letter or thank-you, and the
     existing per-job prompt and rules write the draft. The answer carries the kind and the draft. "Use this in a new ask" or "...give" opens
     the form on /me with the draft in it (not saved; it never replaces words a person typed); "Copy letter" copies a letter. One call to the
-    route is one record (job `freeform`) and counts once toward the eight an hour and forty a day. Its prompt and its key live in the server; a client sends a job name and fields, never a prompt. Danger-to-life words
+route is one record (job `freeform`) and counts once toward the eight an hour and forty a day. A grant a ministry may apply for (migration 0015) uses this same helper: the server fills the card, the person presses Write a draft, and with no key the draft is a sample that says so. `EDEN_ROUTER_KEY`, when set, is tried before the other key so a free tier goes first. The default address and model are named only in `server/eden-engine.mjs`. Its prompt and its key live in the server; a client sends a job name and fields, never a prompt. Danger-to-life words
     stop the call and show 911 and 988. Nothing Eden writes is saved or sent until the person presses the form's own Save or Send, and
     every draft says "Eden wrote this; read it before you use it." Scripture is only ever an exact verse from `server/scripture.mjs` by
     its key. No legal, tax or medical advice. One event per call, with token counts and never a word. `tests/eden-test.mjs` holds each.
@@ -118,6 +118,10 @@ Classic, Church (when it meets first, a Visit us button), Recovery house (a Need
 Mission abroad (what it needs first, with the donation button), Food and mercy (when and where it serves first). A style is only the order of the
 same cards (`TEMPLATE_ORDER` in `server/pages.mjs`) and the first button: one gold, light only (rule 5), the ministry's own words. The style is part of
 the page's copy, read by a person with the rest (rule 2). 0013's `lm.page_clean` is kept whole as `lm.page_clean_0013`; the new one wraps it.
+
+## Outside grants a ministry may apply for (migration 0015)
+
+Ben, 2026-11-29: a catalog and a queue for grants a ministry may write for. This is not `lm.grants` (money the board gives out). The public list shows only the facts that were given: the name, the day, an amount only when one was named, the focus, and who may apply only when that was named. The eight on the list are seeded in soonest-deadline order. Do not invent the rest. A person with `grant_admin` manages the queue. The flag is set in SQL with `lm.make_grant_admin`, the same way as the team flag, and it is a different flag. Visitors may search. A signed-in person may try a draft, and that try is not saved. The queue saves a draft only after Write a draft. A person marks it submitted. With no key, the draft is a sample built from the card and it says so.
 
 ## Installable app
 

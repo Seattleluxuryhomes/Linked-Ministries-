@@ -13,7 +13,8 @@ import { keyIsSet } from "./eden-engine.mjs";
 import { refusal } from "./words.mjs";
 import { boardQuery, boardPost, directory, asksOf } from "./board.mjs";
 import { publicPage, publicPageList, photo, myPage, givingPublic, givingDoor } from "./site.mjs";
-import { frontPage, boardPage, postPage, missingPostPage, shellPage, notFoundPage, termsPage, privacyPage, ministryPage, directoryPage, startPage, givingPage, givePage, takeDonationsPage } from "./pages.mjs";
+import { frontPage, boardPage, postPage, missingPostPage, shellPage, notFoundPage, termsPage, privacyPage, ministryPage, directoryPage, startPage, givingPage, givePage, takeDonationsPage, grantsPage } from "./pages.mjs";
+import { catalogQuery } from "./grants.mjs";
 import { noticeEmail } from "../lib/email.mjs";
 import { zeffyGiveUrl } from "../public/js/pure.js";
 import { PRODUCT, CATEGORIES, STATES, COUNTRY_CODES } from "../public/js/pure.js";
@@ -110,6 +111,8 @@ export function buildApp({ env = process.env } = {}) {
 
   /* the giving record, read by anyone: sums of the rows, every approved and paid grant, never a donor */
   app.get("/api/giving", wrap(async (req, res) => { res.set("cache-control", "no-cache").json(await givingPublic()); }));
+  /* outside grants a ministry may apply for: public columns only, soonest deadline first */
+  app.get("/api/grants", wrap(async (req, res) => { res.set("cache-control", "no-cache").json(await catalogQuery(req.query)); }));
 
   /* ---- the board, read by anyone: the database hands back public posts only ---------------------------------------------------- */
   app.get("/api/board", wrap(async (req, res) => {
@@ -191,6 +194,15 @@ export function buildApp({ env = process.env } = {}) {
     if (!ph) return res.status(404).type("text/plain").send("That picture was not found.");
     res.set({ "content-type": ph.content_type, "cache-control": ph.is_public ? "public, max-age=300" : "private, no-store", "content-length": String(ph.bytes.length), "content-disposition": "inline" }).end(ph.bytes);
   }));
+  /* outside grants a ministry may apply for. The database returns the public columns only. The queue is a separate page. */
+  app.get("/grants", wrap(async (req, res) => {
+    const t = cookies(req)[COOKIE]; let signedIn = false;
+    if (t) { try { signedIn = !!(await sessionUser(t)); } catch (e) { signedIn = false; } }
+    const data = await catalogQuery(req.query);
+    res.set("cache-control", "no-cache");
+    html(res, 200, grantsPage({ ...data, signedIn, ...(await where(req)) }));
+  }));
+  app.get("/grants/queue", wrap(async (req, res) => html(res, 200, shellPage({ title: "Grant queue", script: "/js/grants-queue.js", nav: "grants", width: "wide", ...(await where(req)) }))));
   /* where the money went: the record, added up from its rows by the database for the public role. No donor is in it. */
   app.get("/giving", wrap(async (req, res) => { res.set("cache-control", "no-cache"); html(res, 200, givingPage({ giving: await givingPublic(), ...(await where(req)) })); }));
   /* the Give button: no payment service is connected, so this page says so and has no form */
@@ -207,12 +219,12 @@ export function buildApp({ env = process.env } = {}) {
   app.get("/treasury", (req, res) => res.redirect(301, "/money"));
   app.get("/steward", (req, res) => res.redirect(301, "/review"));
   /* the front, the board, the terms and the privacy page are the public pages; the signed-in pages and the API are kept out of search */
-  app.get("/robots.txt", (req, res) => res.type("text/plain").send(["User-agent: *", "Disallow: /me", "Disallow: /review", "Disallow: /money", "Disallow: /donations", "Disallow: /steward", "Disallow: /treasury", "Disallow: /join", "Disallow: /api", "Allow: /", "", `Sitemap: ${publicBase(req)}/sitemap.xml`, ""].join("\n")));
+  app.get("/robots.txt", (req, res) => res.type("text/plain").send(["User-agent: *", "Disallow: /me", "Disallow: /review", "Disallow: /money", "Disallow: /donations", "Disallow: /steward", "Disallow: /treasury", "Disallow: /join", "Disallow: /grants/queue", "Disallow: /api", "Allow: /", "", `Sitemap: ${publicBase(req)}/sitemap.xml`, ""].join("\n")));
   /* only what the public may read: the front, the board, the two legal pages, and each open post that a person read. Never a draft, a waiting post, a closed one or a post of a ministry nobody has read. */
   app.get("/sitemap.xml", wrap(async (req, res) => {
     const b = publicBase(req), r = await boardQuery({}, { limit: 500 });
     const pg = await publicPageList();
-    const urls = [["/", null], ["/ministries", null], ["/start", null], ["/board", null], ["/giving", null], ["/take-donations", null], ["/terms", null], ["/privacy", null], ...pg.map((p) => ["/m/" + p.slug, p.live_at]), ...r.posts.map((p) => ["/board/" + p.id, p.posted_at])];
+    const urls = [["/", null], ["/ministries", null], ["/start", null], ["/board", null], ["/grants", null], ["/giving", null], ["/take-donations", null], ["/terms", null], ["/privacy", null], ...pg.map((p) => ["/m/" + p.slug, p.live_at]), ...r.posts.map((p) => ["/board/" + p.id, p.posted_at])];
     res.type("application/xml").set("cache-control", "public, max-age=300").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${b}${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
   }));
   app.get("/favicon.ico", (req, res) => res.type("image/x-icon").set("cache-control", "public, max-age=86400").sendFile(path.join(PUBLIC, "favicon.ico")));

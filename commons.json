@@ -133,7 +133,7 @@
       "origin_path": "behavioral-health-app/server/headers.mjs",
       "origin_sha256": "c79f7055ae97ebabb0a679717d188451d557f1f3dae2c0aec331f2385972923c",
       "local_path": "server/headers.mjs",
-      "local_sha256": "35f37d0aa7637cc0a2eed5733bded06d94217fa95a8f3566eaa69f373ecb004f",
+      "local_sha256": "15ad36b8b1bba648f0d1d5311f5330badaebbe4221dc6aef40903183df7c98cc",
       "note": "The no-index and no-store paths are this site's. The policy is the original's: script-src 'self', no inline script, no nonce to forget; one line added, worker-src 'self', for the service worker (this site's own file, no blob)."
     },
     {
@@ -144,7 +144,7 @@
       "origin_path": "behavioral-health-app/server/config.mjs",
       "origin_sha256": "9ee8e0ec3e2760e58fc9c3cf386349578dd94458b1040fb3af16990b0ce0bc94",
       "local_path": "server/config.mjs",
-      "local_sha256": "f8141476d1c521acb23eaf48c490723110a26b9eb0f0100764f05028a36387b5",
+      "local_sha256": "3f24b6bf29467c1acaabc6bc0d74c16ee531a2079d78ee60e1547137b2cb2758",
       "note": "The health-records guard, the demo mode and the text-message channel are removed; mail is required in production."
     },
     {
@@ -166,7 +166,7 @@
       "origin_path": "behavioral-health-app/server/auth.mjs",
       "origin_sha256": "6eb2e91310c43350c1db873db432022e00ee29a5b5df1ba2df63d528a83890c0",
       "local_path": "server/auth.mjs",
-      "local_sha256": "8f2ee1575ce9977c1aca9bbfbbc42efe1dabb51a8f4a7b1cbc80949f86498f77",
+      "local_sha256": "77598602d194008aa78cbb9953756dfae9810733cb0b634e7e0f00e293accfe1",
       "note": "Six-digit code by email, hash-stored, ten minutes, five tries, one use, five wrong codes lock an address, thirty-day httpOnly sessions. Anyone may sign in (the first sign-in makes the person); the phone channel is gone; the answer says plainly when no email can be sent."
     },
     {
@@ -177,7 +177,7 @@
       "origin_path": "behavioral-health-app/server/api.mjs",
       "origin_sha256": "d181a933847ec6245881206eea307ad9c4a818e936ac05d2e14fc98ca7822c55",
       "local_path": "server/api.mjs",
-      "local_sha256": "f762905de555589de30c2117d159ef57e1f6d0e60bfded56fadc9e405eb575e5",
+      "local_sha256": "0764aeafb2e50e5f7c62df6a4ec65ff00ba274f12b7aca33fae7c603395a5e70",
       "note": "Same pattern (asUser, functions decide, early friendly checks). The routes are this product's: ministries, team, posts, answers, stewards."
     },
     {
@@ -188,7 +188,7 @@
       "origin_path": "behavioral-health-app/server/index.mjs",
       "origin_sha256": "b525f7f5619187e71b76325fe4b53390f94b4c5ae59cd6f4d6fef6bb66ae5c3e",
       "local_path": "server/index.mjs",
-      "local_sha256": "433ad63b0516e23063e101d1165589568850bc82250372b40402f3dabd871571",
+      "local_sha256": "0f5391c06986dfdf31cff920e9e465001b48893f0a90c182f098deb3f56b03b0",
       "note": "Same boot order and health answer (two words). Public pages are built on the server."
     },
     {
@@ -199,7 +199,7 @@
       "origin_path": "behavioral-health-app/server/words.mjs",
       "origin_sha256": "e0464c7097a23c9af63dd39733defc8407928a2c1e8837c3a33e89189d847a63",
       "local_path": "server/words.mjs",
-      "local_sha256": "9a1b456cbb831abd6d84d44936c7ac747b78880fbad3ea8d11c6975a420c39f1",
+      "local_sha256": "e5bce38b538853eb04b822d2a0d86d4320118f97f8c0802371bddbc57d0146f6",
       "note": "Same refusal mapping (a code and a hint); the codes are this product's. The founder's one editable line lives here."
     },
     {
@@ -210,7 +210,7 @@
       "origin_path": "behavioral-health-app/public/js/common.js",
       "origin_sha256": "2fdb3638d46193dd3d4184ed2dd793e5595b006bed5c73821c076fdfe8c75358",
       "local_path": "public/js/common.js",
-      "local_sha256": "294c1387947f259a3ff31a2e9a4bb952a0afbf4895dd98d9ec9edaaa3b764d01",
+      "local_sha256": "309c11437a31a3297db107cac1dc82dc52c89a764391e521f56aa0645045a91e",
       "note": "Same h() and api() helpers; the forms are this product's."
     },
     {
@@ -287,7 +287,7 @@
       "origin_path": "behavioral-health-app/tests/run-all.mjs",
       "origin_sha256": "0393056d1af1ba679912560390363c6ba835cb69b64eab959c7f4b5eb9ae6145",
       "local_path": "tests/run-all.mjs",
-      "local_sha256": "68db957b7efd1131ffe27fef266cf71c30efe64f2fb72d100fb5780ba34a85fd",
+      "local_sha256": "e6788d5a8565fb3a120da2153dd84de2ecc5f12ecb1caf526c123f08d2eed491",
       "note": "This product's test list; drops the image and mutation tests."
     },
     {
@@ -309,7 +309,7 @@
       "origin_path": "behavioral-health-app/tests/light-test.mjs",
       "origin_sha256": "0333b6adabeac2ee58328e7426ee6b56dd8555adae26091442ebf2581079ee8d",
       "local_path": "tests/light-test.mjs",
-      "local_sha256": "4e6b26a16e70d4942dc4e54780d56cca2e081ca5fe3c854fdffad594dae4bbef",
+      "local_sha256": "09dfe91ab51fa7e0eee83b3ad7aeaaa2d84638319cc8f85e2d8b21f4698d6b9c",
       "note": "Same method (stylesheet tokens, painted pages, a dark panel is caught); adds a check for red and for contrast."
     },
     {
@@ -320,7 +320,7 @@
       "origin_path": "behavioral-health-app/tests/db-test.mjs",
       "origin_sha256": "42b82181b4c1199b22a4548c76c1ec937413ecb684b367356721995cac3c5cfd",
       "local_path": "tests/db-test.mjs",
-      "local_sha256": "b6a6e9ad5ca38b0943c69060721fb6e6973a2e5c968497e98c1af4a3115120e3",
+      "local_sha256": "bae584da4eb7d644850ca9a8b5c9f40a4be71ccd09667ac28348bdc13b4e2d2a",
       "note": "Same method; this product's rules."
     },
     {
@@ -353,7 +353,7 @@
       "origin_path": "behavioral-health-app/tests/unit-test.mjs",
       "origin_sha256": "55ada112cd322258580d70583c104cec99970d3166a8f4546e785919812d4cb5",
       "local_path": "tests/unit-test.mjs",
-      "local_sha256": "6088df8b36c77f685f285af45103286ef444e0aab3deefc6b30162bb63a04e7c",
+      "local_sha256": "a50ad71716f3081d7b5212b9ead101cff10e7addc44220006f422fe74ebdaa8d",
       "note": "The licence check, the commons check, the no-key scan and the migration checks are the original's."
     },
     {
@@ -375,7 +375,7 @@
       "origin_path": "lexos/pwa/sw.js",
       "origin_sha256": "4bdf43f568b98f221b051815b055c5254b34b90cf8d3cff3ed7b79779d920bd6",
       "local_path": "public/sw.js",
-      "local_sha256": "1027e0aa20d638d05524789547f93f3b04c4df9b86103437eb770543d56fcb95",
+      "local_sha256": "81078edc68fdfef9a27b1f29b67fb1c1608829c357ab6e1262f3370c284f10fd",
       "note": "Same shape and the same rule (a write is never touched, /api is never touched, a page is always the network and offline is answered by one plain page). Changes: the shell here is the stylesheet, six faces, the mark and the offline page; the signed-in paths, /photos and every other path are named as never kept; the stylesheet and the mark go network-first so a release shows at once; the build stamp, the app chunks and the runners' push alerts are removed."
     },
     {
@@ -441,7 +441,7 @@
       "origin_path": "behavioral-health-app/CLAUDE.md",
       "origin_sha256": "3c403645fae7028168c5ee3e1201d85863a7ebbf30225d2007cef282ce16842e",
       "local_path": "CLAUDE.md",
-      "local_sha256": "afeb70dc20a0f9240e64961179c91363c3b24875e3caeb4726d9f16e8590fa62",
+      "local_sha256": "23637b510647b0c48248ec798280a1e1da94fedc96911cd440ef61c76f8f6606",
       "note": "Same form; this product's hard rules."
     },
     {
@@ -452,7 +452,7 @@
       "origin_path": "behavioral-health-app/.env.example",
       "origin_sha256": "4d8e45e2586e944d75608b0fadcbe93dca13931c1825a8fd58ff81faeae6dd60",
       "local_path": ".env.example",
-      "local_sha256": "6fdf9b7c02b8e3553076ba55f17c504d681bfe9b660d67b3c873fdd9dcc364a3",
+      "local_sha256": "87489ed4de27c7259f6662847aeebde61f4f94d540b8d356503c73fbb6735030",
       "note": "This product's variables."
     },
     {

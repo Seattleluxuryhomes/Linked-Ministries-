@@ -185,6 +185,26 @@ export const methodLabel = (id) => (GIFT_METHODS.find((m) => m[0] === id) || [id
 export const receiptCode = (n) => "LM-" + String(n == null ? 0 : n).padStart(6, "0");
 export const GRANT_STATUS = { proposed: "Proposed. Waiting for a different person on the money team to approve it.", approved: "Approved by the board. Not yet paid.", paid: "Paid.", declined: "Declined." };
 
+/* outside grants a ministry may apply for (migration 0015). Not the grants the board gives out. */
+export const GRANT_FOCUS = [["youth", "Youth"], ["tech", "Kids' tech lab"], ["faith", "Faith and community"], ["housing", "Housing and homelessness"]];
+export const GRANT_FOCUS_IDS = GRANT_FOCUS.map((x) => x[0]);
+export const grantFocusLabel = (id) => (GRANT_FOCUS.find((x) => x[0] === id) || ["", ""])[1];
+export const QUEUE_STATUS = { queued: "Queued", drafting: "Drafting", needs_review: "Needs review", ready: "Approved and ready", submitted: "Submitted" };
+/** "Up to $25,000" when the card names a whole-dollar cap, or "" when it names none */
+export function awardWords(cents) {
+  if (cents == null || cents === "") return "";
+  let n; try { n = BigInt(cents); } catch (e) { return ""; }
+  if (n <= 0n) return "";
+  if (n % 100n === 0n) return "Up to $" + (n / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return "Up to " + money(n);
+}
+/** the due line, from the card only: a due date, or a letter of intent */
+export function grantWhen(row) {
+  const d = dateWords(row && row.deadline);
+  if (!d) return "";
+  return row.deadline_kind === "loi" ? `A letter of intent is due ${d}.` : `Due ${d}.`;
+}
+
 /** what a person on the team reads at the top of Review: how many things wait for them */
 export const waitingCount = (n) => `${n} waiting for review`;
 
@@ -547,4 +567,65 @@ export const WORDS = {
   stewardPages: "Pages",
   stewardPageChange: "A change to a page that is public",
   stewardPageNew: "A new page",
+  grantsTitle: "Grants you can apply for",
+  grantsLead: "These are grants a ministry may write for. Soonest due date first.",
+  grantsNotGifts: "Money the board has given out is on the giving page.",
+  grantsOnlyFacts: "We list only the facts we were given.",
+  grantsCheck: "Check the funder before you apply.",
+  grantsSearch: "Search",
+  grantsClear: "Clear",
+  grantsEmpty: "No grants match. Try another word.",
+  grantsNone: "The queue is empty.",
+  grantsWord: "Word",
+  grantsFocus: "Focus",
+  grantsAnyFocus: "Any focus",
+  grantsKind: "What is due",
+  grantsAnyKind: "A due date or a letter",
+  grantsKindDue: "A due date",
+  grantsKindLoi: "A letter of intent",
+  grantsUrgent: "Urgent",
+  grantsUrgentOnly: "Urgent only",
+  grantsAnyUrgent: "Any urgency",
+  grantsBy: "Due by",
+  grantsTry: "Try a draft",
+  grantsSignInTry: "Sign in to try a draft",
+  grantsWriting: "Writing the draft...",
+  grantsSample: "This is a sample. The writing helper is not set up yet. Read it before you use it.",
+  grantsNoScript: "Search works with no script. A draft needs the script on this page.",
+  grantsManage: "Manage the queue",
+  grantsQueue: "Grant queue",
+  grantsQueueLead: "Each row is one application. Soonest due date first, until you move a row.",
+  grantsQueueOnly: "This page is for a person who manages the grant queue.",
+  grantsBack: "Back to the grant list",
+  grantsAdd: "Add a grant",
+  grantsSave: "Save this grant",
+  grantsName: "Name of the grant",
+  grantsFunder: "Funder, if it is not the name",
+  grantsFunderHelp: "Leave this blank if the name above is the funder. Do not guess.",
+  grantsDeadline: "Due date",
+  grantsAmount: "Most it pays, in dollars",
+  grantsAmountHelp: "Leave this blank if the card does not name an amount. Do not guess.",
+  grantsWho: "Who may apply",
+  grantsWhoHelp: "Leave this blank if the card does not say. Do not guess.",
+  grantsToQueue: "Add to the queue",
+  grantsInQueue: "That grant is already in the queue.",
+  grantsDraft: "Write a draft",
+  grantsNote: "A note for the draft",
+  grantsNoteHelp: "Optional. The draft uses the card first, then this note.",
+  grantsMarkReady: "Mark approved and ready",
+  grantsMarkSent: "Mark submitted",
+  grantsBackReview: "Back to needs review",
+  grantsMoveUp: "Move up",
+  grantsMoveDown: "Move down",
+  grantsExport: "Download the queue",
+  grantsEdit: "Save these words",
+  grantsSummary: "Summary",
+  grantsNeed: "Need",
+  grantsPlan: "Plan",
+  grantsClose: "Close",
+  grantsAlsoQueue: "Also add it to the queue",
+  grantsSaved: "Saved.",
+  grantsQueued: "Added to the queue.",
+  grantsSent: "Marked submitted.",
+  grantsReady: "Marked approved and ready.",
 };
