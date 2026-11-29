@@ -353,7 +353,7 @@
       "origin_path": "behavioral-health-app/tests/unit-test.mjs",
       "origin_sha256": "55ada112cd322258580d70583c104cec99970d3166a8f4546e785919812d4cb5",
       "local_path": "tests/unit-test.mjs",
-      "local_sha256": "b5194cba113e81c5aa84804606a75d81db15dc7bebdfbb453f7a87f90b176ab9",
+      "local_sha256": "d40658a72bf82f27f9499732c052e5caafb38f9893ffca862414795c8f4a5f18",
       "note": "The licence check, the commons check, the no-key scan and the migration checks are the original's."
     },
     {
@@ -463,7 +463,7 @@
       "origin_path": "behavioral-health-app/package.json",
       "origin_sha256": "099423c22b41699a673993f5bf26be8d2aeda55046e0b1f3bf3dd024abeb9fb7",
       "local_path": "package.json",
-      "local_sha256": "a334c48f8407800a704ca500d844e4699639847a847468becbb98e5ec30d04c5",
+      "local_sha256": "e7cbb3ce0b3c09a5ceb5dc38ec0b4503c9e67f3346024a0a7c62b25d8dda52fe",
       "note": "Name and description; the same three dependencies. Express is pinned at 4.22.3, the first release past the 2026 advisories on body-parser, path-to-regexp and qs, so the lockfile is no longer the original's."
     },
     {
