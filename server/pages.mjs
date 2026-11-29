@@ -230,7 +230,7 @@ export function pageHref(f, page) {
   const s = u.toString();
   return "/board" + (s ? "?" + s : "");
 }
-export function boardPage({ result, base = "", notice = "" }) {
+export function boardPage({ result, base = "", notice = "", donate = false }) {
   const { posts, total, page, pages, filters: f } = result;
   const filtered = !!(f.kind || f.category || f.country || f.state || f.city || f.q);
   const list = posts.length ? posts.map((p) => postCard(p)).join("\n") : emptyBoard({ filtered });
@@ -250,29 +250,31 @@ export function boardPage({ result, base = "", notice = "" }) {
 </div>
 ${filtered ? `<p class="row"><a class="btn ghost small" href="/board">${e(WORDS.filterClear)}</a></p>` : ""}
 </form>
+${giveStrip(donate, "Linked Ministries' board may fund asks like these from gifts.")}
 <p class="count" aria-live="polite">${total === 1 ? "1 post" : `${total} posts`}${filtered ? " match" : ""}</p>
 <div class="posts" id="posts">
 ${list}
 </div>
 ${pager}
 </div>`;
-  return layout({ title: "The board", body, script: "/js/board.js", nav: "board", base, path: "/board", description: "Asks and gives from ministries: housing, food, clothing, rides, volunteers, equipment, furniture, teaching and prayer." });
+  return layout({ title: "The board", body, script: "/js/board.js", nav: "board", base, path: "/board", donate, description: "Asks and gives from ministries: housing, food, clothing, rides, volunteers, equipment, furniture, teaching and prayer." });
 }
 
-export function postPage({ post, base = "", notice = "" }) {
+export function postPage({ post, base = "", notice = "", donate = false }) {
   const body = `<div class="wrap">
 <p class="back"><a href="/board">Back to the board</a></p>
 ${postCard(post, { link: false, heading: "h1" })}
+${giveStrip(donate, "Linked Ministries' board may fund asks like this one from gifts.")}
 </div>`;
-  return layout({ title: post.title, body, script: "/js/board.js", nav: "board", base, path: "/board/" + post.id, ogTitle: `${post.title} · ${post.ministry}`, description: `${KIND[post.kind].label} from ${post.ministry}: ${post.title}` });
+  return layout({ title: post.title, body, script: "/js/board.js", nav: "board", base, path: "/board/" + post.id, donate, ogTitle: `${post.title} · ${post.ministry}`, description: `${KIND[post.kind].label} from ${post.ministry}: ${post.title}` });
 }
 
-export function missingPostPage({ base = "" } = {}) {
-  return layout({ title: "Not on the board", nav: "board", base, noindex: true, body: `<div class="wrap"><div class="empty card">${ART_EMPTY}<h1>That post is not on the board</h1><p>It may be closed, or past its day. Look at the board for what is open now.</p><p class="row center"><a class="btn" href="/board">See the board</a></p></div></div>` });
+export function missingPostPage({ base = "", donate = false } = {}) {
+  return layout({ title: "Not on the board", nav: "board", base, noindex: true, donate, body: `<div class="wrap"><div class="empty card">${ART_EMPTY}<h1>That post is not on the board</h1><p>It may be closed, or past its day. Look at the board for what is open now.</p><p class="row center"><a class="btn" href="/board">See the board</a></p></div></div>` });
 }
 
 /* ---- the signed-in pages: a shell, and a script that builds the rest from the API ------------------------------------------------ */
-export function shellPage({ title, script, nav, lead, base = "", width = "narrow" }) {
+export function shellPage({ title, script, nav, lead, base = "", width = "narrow", donate = false }) {
   const body = `<div class="wrap ${e(width)}">
 <div id="app" class="stack" aria-live="polite">
 <h1>${e(title)}</h1>
@@ -280,15 +282,15 @@ ${lead ? `<p class="lead">${e(lead)}</p>` : ""}
 <noscript><p class="note">${e(WORDS.noJs)}</p></noscript>
 </div>
 </div>`;
-  return layout({ title, body, script, nav, base, noindex: true });
+  return layout({ title, body, script, nav, base, noindex: true, donate });
 }
 
-export function notFoundPage({ base = "" } = {}) {
-  return layout({ title: "Not found", base, noindex: true, body: `<div class="wrap"><div class="empty card">${ART_EMPTY}<h1>That page was not found</h1><p>Check the address, or start again from the first page.</p><p class="row center"><a class="btn" href="/">Go to the first page</a><a class="btn ghost" href="/board">See the board</a></p></div></div>` });
+export function notFoundPage({ base = "", donate = false } = {}) {
+  return layout({ title: "Not found", base, noindex: true, donate, body: `<div class="wrap"><div class="empty card">${ART_EMPTY}<h1>That page was not found</h1><p>Check the address, or start again from the first page.</p><p class="row center"><a class="btn" href="/">Go to the first page</a><a class="btn ghost" href="/board">See the board</a></p></div></div>` });
 }
 
 /* ---- the terms and the privacy page: drafts a lawyer has not read, and they say so at the top ------------------------------------- */
-function legalPage(doc, { notice = "", base = "", path }) {
+function legalPage(doc, { notice = "", base = "", path, donate = false }) {
   const to = notice ? `<a href="mailto:${e(notice)}">${e(notice)}</a>` : e("the address on any email we send you");
   const fill = (s) => e(s).replace(/\{notice\}/g, to);
   const sections = doc.sections.map(([h, items]) => `<section><h2>${e(h)}</h2>\n${items.map((it) => Array.isArray(it) ? `<ul>${it.slice(1).map((li) => `<li>${fill(li)}</li>`).join("")}</ul>` : `<p>${fill(it)}</p>`).join("\n")}\n</section>`).join("\n");
@@ -300,7 +302,7 @@ function legalPage(doc, { notice = "", base = "", path }) {
 ${sections}
 <p class="row"><a class="btn ghost" href="/">Back to the first page</a></p>
 </div>`;
-  return layout({ title: doc.title, body, base, path, description: doc.lead });
+  return layout({ title: doc.title, body, base, path, donate, description: doc.lead });
 }
 export const termsPage = (o = {}) => legalPage(TERMS, { ...o, path: "/terms" });
 export const privacyPage = (o = {}) => legalPage(PRIVACY, { ...o, path: "/privacy" });
@@ -388,6 +390,7 @@ export function directoryPage({ ministries = [], country = "", base = "", notice
 ${open ? `<p class="cta rise"><a class="btn donate" href="/give">${e(DONATE)} to Linked Ministries</a></p>` : ""}</div>
 ${here.length > 1 ? `<form class="filters card" method="get" action="/ministries"><div class="grid"><div class="field"><label for="d-country">${e(WORDS.filterCountry)}</label><select id="d-country" name="country">${options(here.map((c) => [c, countryName(c)]), country, "Every country")}</select></div><div class="field"><label class="sr" for="d-go">Show</label><button id="d-go" class="btn" type="submit">Show</button></div></div></form>` : ""}
 ${list}
+${giveStrip(open, "Give once to Linked Ministries, and the board sends it where the need is greatest.")}
 <div class="card cta-card"><div><h2>Is your ministry not here?</h2><p>Join the network. It is free. Then make your own page from one form, and post what you need.</p></div><p class="row"><a class="btn" href="/join">Join the network</a><a class="btn ghost" href="/take-donations">How your ministry can take donations</a></p></div>
 <p class="quiet">Linked Ministries does not check or vouch for any ministry. A donation made on a ministry's own page goes to that ministry. Linked Ministries does not collect or see it.</p>
 </div>`;
@@ -428,6 +431,7 @@ export function startPage({ base = "", notice = "", donate = false } = {}) {
 <nav class="row start-tabs" aria-label="Where you are">${tabs.map(([k, t]) => `<a class="btn ghost small" href="#${k}">${e(t.title)}</a>`).join("")}</nav>
 ${tabs.map(([k, t]) => `<section class="card start" id="${k}" aria-labelledby="h-${k}"><h2 id="h-${k}">${e(t.title)}</h2><p>${e(t.intro)}</p>
 <ol class="steps-check">${t.steps.map(([h, w, url, label], i) => `<li><label class="stepcheck"><input type="checkbox" data-step="${k}-${i}"><span class="stephead">${e(h)}</span></label><p>${e(w)}</p>${url ? `<p><a href="${e(url)}"${url.startsWith("http") ? ' rel="noopener"' : ""}>${e(label)}</a></p>` : ""}</li>`).join("")}</ol></section>`).join("\n")}
+${giveStrip(donate, "Help new ministries get started.")}
 <div class="card cta-card"><div><h2>Then show it on Linked Ministries</h2><p>Make your free page. Post what you need. Ask for the Verified badge, and a person on our team checks your papers.</p></div><p class="row"><a class="btn" href="/join">Join the network</a><a class="btn ghost" href="/take-donations">How to take donations</a></p></div>
 </div>`;
   return layout({ title: "Set up your ministry", body, nav: "", base, path: "/start", notice, donate, description: "A free, plain guide to setting up a ministry on paper: in the US, in Nigeria and anywhere else, with each step's official page." });
@@ -455,8 +459,8 @@ function monthRows(months) {
 export function givingPage({ giving, base = "", notice = "", flags = FLAGS }) {
   const g = giving, closed = !g.door_open, reg = g.registration_number && g.registration_date;
   const doorCard = closed
-    ? `<div class="card door closed"><p class="label">Gifts online</p><h2>Not yet.</h2><p>Linked Ministries is not taking gifts online yet.</p><p>${reg ? `Its registration is on file, but the door is not open.` : "Washington wants a charity to register before it asks for gifts. Linked Ministries has not finished that registration. The door opens when it has."}</p>${reg ? "" : `<p class="quiet">There is no Give button until then.</p>`}</div>`
-    : `<div class="card door open"><p class="label">Gifts online</p><h2>The door is open.</h2><p>Gifts online go through Zeffy, and Zeffy emails the receipt. A person on the money team writes each gift down here too, so the sums on this page add up. Every grant is voted on by the board and shown on this page.</p><p><a class="btn donate" href="/give">${e(DONATE)}</a></p></div>`;
+    ? `<div class="card door closed"><p class="label">Gifts online</p><h2>Not yet.</h2><p>Linked Ministries is not taking gifts online yet.</p><p>${reg ? `Its registration is on file, but the door is not open.` : "Linked Ministries has not put its Washington state registration on this page yet. Gifts online open when it does."}</p>${reg ? "" : `<p class="quiet">There is no Give button until then.</p>`}</div>`
+    : `<div class="card door open"><p class="label">Gifts online</p><h2>The door is open.</h2><p>Gifts online go through Zeffy, and Zeffy emails the receipt. A person on the money team writes each gift down here too, so the sums on this page add up. Every grant is voted on by the board and shown on this page.</p><p><a class="btn donate" href="/give">${e(DONATE)}</a></p>${safeGiving(flags)}</div>`;
   const regCard = reg ? `<p class="quiet">Washington state registration ${e(g.registration_number)}, dated ${e(dateWords(g.registration_date))}.</p>` : "";
   const grants = g.grants.length ? g.grants.map((x) => `<article class="card grant"><div class="row between"><h3>${x.page_slug ? `<a href="/m/${e(x.page_slug)}">${e(x.recipient_name)}</a>` : e(x.recipient_name)}</h3><p class="amt">${e(money(x.amount_cents))}</p></div>
 <p>${e(x.purpose)}</p>
@@ -495,14 +499,31 @@ ${notice ? `<p>Questions? Write to <a href="mailto:${e(notice)}">${e(notice)}</a
   return layout({ title: "Where the money went", body, nav: "giving", base, path: "/giving", donate: !closed, description: "Every gift Linked Ministries receives is written down, and every grant is voted on and shown here, with the amounts added up from the record." });
 }
 
+/* why a donor can feel safe (founder, 2026-11-26: "making people feel safe that they're going to get a receipt ... and Zeffy is the one that's
+   taking the money"). Only what is true: Zeffy takes the card, Zeffy emails the receipt, Zeffy charges the ministry no fee, every grant is
+   public. The tax answer is words.mjs's own, from the flags; nothing here says a gift is deductible before the IRS letter (rule 13). */
+export function safeGiving(flags = FLAGS) {
+  const tax = deductibleAnswer(flags);
+  return `<div class="safe-giving" aria-labelledby="sg-h"><h2 id="sg-h">Safe giving</h2><ul class="checks">
+<li><strong>Your card goes to Zeffy, not to us.</strong> Zeffy is the payment service that takes the gift. We never see your card number.</li>
+<li><strong>A receipt by email, right away.</strong> Zeffy emails it the moment you give. Keep it for your records.</li>
+<li><strong>Your whole gift reaches the ministry.</strong> Zeffy charges Linked Ministries no fee. Zeffy may ask you for a tip for Zeffy itself. You can set it to $0.</li>
+<li><strong>You can see where it goes.</strong> Every gift is written down, and every grant is shown on <a href="/giving">the giving page</a>.</li>
+</ul><p class="quiet"><strong>Taxes:</strong> ${e(tax.join(" "))}</p></div>`;
+}
+/* one calm line and the button, for the board, a post, the list of ministries and the guide (shown only while the door is open) */
+export const giveStrip = (open, words = "Your gift helps meet needs like these.") => open ? `<aside class="card give-strip"><div><p class="label">Give</p><p>${e(words)} Zeffy takes the gift safely and emails your receipt.</p></div><p class="row"><a class="btn donate" href="/give">${e(DONATE)}</a></p></aside>` : "";
+
 /* the Give button's page. Gifts online go through Zeffy (founder, 2026-10-18). With the door open and a Zeffy form set (ZEFFY_GIVE_URL) it
    sends a person there and says what happens; with no form set it says so, and offers nothing that would only look like it works. */
 export function givePage({ open, base = "", notice = "", zeffy = "" }) {
   const ready = open && zeffy;
   const body = `<div class="wrap prose"><p class="back"><a href="/giving">Back to where the money went</a></p>
 <h1>${ready ? DONATE + " to Linked Ministries" : open ? "Giving online is not connected yet" : "Not taking gifts online yet"}</h1>
+${ready ? `<p class="row"><a class="btn donate big" href="${e(zeffy)}" rel="noopener">${e(DONATE)} now</a></p><div class="card">${safeGiving()}</div>` : ""}
 <div class="card">${ready ? `<p>Gifts online go through Zeffy. Zeffy takes the gift and emails your receipt. Keep that email.</p><p>Zeffy may ask you for a tip for Zeffy itself. It is up to you. You can set it to $0. The tip is not part of the gift.</p><p>A person on the money team writes each gift down, and every grant is shown on <a href="/giving">the giving page</a>.</p><p class="row"><a class="btn donate big" href="${e(zeffy)}" rel="noopener">${e(DONATE)}</a></p><p class="quiet">The button opens Zeffy's page for Linked Ministries.</p>`
     : open ? `<p>The payment service is not connected yet. Nothing can be sent or saved on this page, so there is no form here.</p><p>The board will say on <a href="/giving">the giving page</a> when it is.</p>` : `<p>Linked Ministries is not taking gifts online yet. The giving page says why.</p>`}
+${ready ? "" : `<p class="quiet">On the money team? <a href="/donations">Open the giving door on the Donations page</a>.</p>`}
 ${notice ? `<p>To ask about giving another way, <a href="mailto:${e(notice)}">write to us</a>.</p>` : ""}
 <p class="row"><a class="btn" href="/giving">Where the money went</a><a class="btn ghost" href="/board">See the board</a></p></div></div>`;
   return layout({ title: DONATE, body, nav: "give", base, path: "/give", noindex: true, donate: !!open });

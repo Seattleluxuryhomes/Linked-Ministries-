@@ -62,9 +62,16 @@ ok(!/give\.lagos\.example/.test(dir.text), "a ministry's donation link is not sh
 ok(/<a href="\/ministries"/.test((await anon.get("/")).text), "every page links to Ministries");
 ok(/\/ministries</.test((await anon.get("/sitemap.xml")).text), "the sitemap lists /ministries");
 
+ok(!/give-strip/.test((await anon.get("/board")).text) && !/class="btn small donate"/.test((await anon.get("/board")).text), "with the giving door closed, the board shows no donation button");
 /* the giving door opens: the ministry's own link shows on the list */
 await sql("update lm.giving_settings set registration_number = '604000000', registration_date = current_date - 1, door_open = true");
 ok(/href="https:\/\/give\.lagos\.example\/now"/.test((await anon.get("/ministries")).text), "with the giving door open, the ministry's own donation link is on the list");
+for (const path of ["/board", "/board/" + ask.id, "/ministries", "/start", "/terms"]) {
+  const t = (await anon.get(path)).text;
+  ok(/class="btn small donate" href="\/give"/.test(t), `with the door open, ${path} has Make a donation in the top bar`);
+  if (path !== "/terms") ok(/give-strip/.test(t) && /emails your receipt/.test(t), `and ${path} has the giving strip with the receipt line`);
+}
+{ const g = (await anon.get("/giving")).text; ok(/Safe giving/.test(g) && /Your card goes to Zeffy, not to us/.test(g) && /Not yet/.test(g) && !/tax-deductible|write-off/i.test(g), "the giving page says how giving is safe, and answers the tax question honestly"); }
 
 /* moving country sends a public ministry back to be read */
 { const r = await ada.post("/api/ministry/update", { ...lagos, country: "GH", city: "Accra" }); ok(r.status === 200 && r.json.status === "waiting", "moving to another country sends the ministry back to be read", r.json);
