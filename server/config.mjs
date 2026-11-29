@@ -28,6 +28,15 @@ export function checkConfig(env = process.env) {
     if (csp !== "enforce") fail.push(`LEXOS_CSP is "${csp}". Production enforces the content-security policy; leave it unset or set it to enforce.`);
     if (str(env.ZEFFY_GIVE_URL) && !/^https:\/\/([^\s/]+\.)?zeffy\.com(\/\S*)?$/i.test(str(env.ZEFFY_GIVE_URL))) fail.push("ZEFFY_GIVE_URL must be the Zeffy donation form's own address, starting https:// and on zeffy.com. Leave it empty until there is one.");
     if (str(env.KPI_READ_TOKEN) && str(env.KPI_READ_TOKEN).length < 16) fail.push("KPI_READ_TOKEN is shorter than 16 characters; it opens the operator's health detail.");
+    const store = str(env.GRANT_STORAGE).toLowerCase();
+    if (store && !["db", "local", "s3"].includes(store)) fail.push("GRANT_STORAGE must be db, local, or s3. Leave it empty to keep grant files in the database.");
+    if (store === "local") warn.push("GRANT_STORAGE=local keeps grant files on this machine's disk. A new deploy can drop them. Use db or s3 to keep them.");
+    if (store === "s3") {
+      for (const k of ["GRANT_S3_ENDPOINT", "GRANT_S3_BUCKET", "GRANT_S3_ACCESS_KEY_ID", "GRANT_S3_SECRET_ACCESS_KEY"]) {
+        if (!str(env[k])) fail.push(k + " is not set. Grant files are set to s3, so the store's address, bucket, and keys are required. (Values are not printed.)");
+      }
+      if (str(env.GRANT_S3_ENDPOINT) && !/^https:\/\/[^\s]+$/i.test(str(env.GRANT_S3_ENDPOINT))) fail.push("GRANT_S3_ENDPOINT must be an https address. (The value is not printed.)");
+    }
   }
   const t = dbTls(env, dbUrl(env));
   for (const f of t.fail) fail.push(f);

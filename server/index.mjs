@@ -4,7 +4,7 @@ import express from "express";
 import path from "node:path";
 import crypto from "node:crypto";
 import { guardOrExit } from "./config.mjs";
-import { pool, migrate, asAdmin, asUser, ROOT } from "./db.mjs";
+import { pool, migrate, asAdmin, asUser, asAnon, ROOT } from "./db.mjs";
 import { securityHeaders, sameOriginLock } from "./headers.mjs";
 import { startSignIn, verifyCode, sessionUser, revokeSession, whoami } from "./auth.mjs";
 import { mount, dayLimits } from "./api.mjs";
@@ -13,10 +13,11 @@ import { keyIsSet } from "./eden-engine.mjs";
 import { refusal } from "./words.mjs";
 import { boardQuery, boardPost, directory, asksOf } from "./board.mjs";
 import { publicPage, publicPageList, photo, myPage, givingPublic, givingDoor } from "./site.mjs";
-import { frontPage, boardPage, postPage, missingPostPage, shellPage, notFoundPage, termsPage, privacyPage, ministryPage, directoryPage, startPage, givingPage, givePage, takeDonationsPage } from "./pages.mjs";
+import { frontPage, boardPage, postPage, missingPostPage, shellPage, notFoundPage, termsPage, privacyPage, ministryPage, directoryPage, startPage, givingPage, givePage, takeDonationsPage, grantsPage, grantPage } from "./pages.mjs";
 import { noticeEmail } from "../lib/email.mjs";
 import { zeffyGiveUrl } from "../public/js/pure.js";
 import { PRODUCT, CATEGORIES, STATES, COUNTRY_CODES } from "../public/js/pure.js";
+import { cleanGrantQuery } from "./grant-template.mjs";
 
 const PUBLIC = path.join(ROOT, "public");
 const COOKIE = "lm_session";
@@ -37,6 +38,7 @@ export function buildApp({ env = process.env } = {}) {
   const clearSession = (res) => res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${https ? "; Secure" : ""}`);
   const publicBase = (req) => String(env.LEXOS_PUBLIC_URL || "").replace(/\/+$/, "") || `${req.protocol}://${req.get("host")}`;
   const ip = (req) => String(req.ip || "unknown");
+  const viewer = async (req) => { const t = cookies(req)[COOKIE]; if (!t) return null; try { return await sessionUser(t); } catch (e) { return null; } };
 
   /* ---- the public health answer says two words and nothing else (the detail is the operator's, behind a key) ---------------- */
   app.get("/api/health", async (req, res) => {
@@ -144,6 +146,23 @@ export function buildApp({ env = process.env } = {}) {
     res.json({ ok: true, ministry_left: !!r.ministry_left, words: "Your account is deleted." });
   }));
 
+  /* the public grant list. A signed-in person also sees which ones they saved. Facts are only what was stored. */
+  const grantRows = async (user, f) => {
+    const q = async (c) => (await c.query("select lm.catalog_list($1,$2,$3) as r", [f.q, f.focus, f.when])).rows[0].r;
+    return user ? asUser(user.id, q) : asAnon(q);
+  };
+  app.get("/api/grants", wrap(async (req, res) => {
+    const f = cleanGrantQuery(req.query);
+    res.set("cache-control", "no-store").json({ grants: await grantRows(req.user, f), filters: f });
+  }));
+  app.get("/api/grants/:id", wrap(async (req, res) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) return res.status(404).json({ error: "not_found", words: "That grant was not found." });
+    const q = async (c) => (await c.query("select lm.catalog_one($1) as r", [req.params.id])).rows[0].r;
+    const grant = req.user ? await asUser(req.user.id, q) : await asAnon(q);
+    if (!grant) return res.status(404).json({ error: "not_found", words: "That grant was not found." });
+    res.set("cache-control", "no-store").json({ grant });
+  }));
+
   /* ---- the signed-in API ------------------------------------------------------------------------------------------------- */
   mount(app, { wrap, publicBase, env });
   app.use("/api", (req, res) => res.status(404).json({ error: "not_found", words: "That was not found." }));
@@ -192,6 +211,23 @@ export function buildApp({ env = process.env } = {}) {
     res.set({ "content-type": ph.content_type, "cache-control": ph.is_public ? "public, max-age=300" : "private, no-store", "content-length": String(ph.bytes.length), "content-disposition": "inline" }).end(ph.bytes);
   }));
   /* where the money went: the record, added up from its rows by the database for the public role. No donor is in it. */
+  app.get("/grants", wrap(async (req, res) => {
+    const f = cleanGrantQuery(req.query);
+    res.set("cache-control", "no-cache");
+    html(res, 200, grantsPage({ grants: await grantRows(await viewer(req), f), filters: f, ...(await where(req)) }));
+  }));
+  app.get("/grants/:id", wrap(async (req, res) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) return html(res, 404, notFoundPage(await where(req)));
+    const q = async (c) => (await c.query("select lm.catalog_one($1) as r", [req.params.id])).rows[0].r;
+    const t = cookies(req)[COOKIE]; let u = null; if (t) { try { u = await sessionUser(t); } catch (e) { u = null; } }
+    const grant = u ? await asUser(u.id, q) : await asAnon(q);
+    if (!grant) return html(res, 404, notFoundPage(await where(req)));
+    res.set("cache-control", "no-cache");
+    html(res, 200, grantPage({ grant, ...(await where(req)) }));
+  }));
+  const projectShell = (req) => shellPage({ title: "Projects", script: "/js/projects.js", nav: "projects", width: "wide", lead: "Each project is one grant you are writing.", ...(req._where || {}) });
+  app.get("/projects", wrap(async (req, res) => { const w = await where(req); html(res, 200, shellPage({ title: "Projects", script: "/js/projects.js", nav: "projects", width: "wide", lead: "Each project is one grant you are writing.", ...w })); }));
+  app.get("/projects/:id", wrap(async (req, res) => { const w = await where(req); html(res, 200, shellPage({ title: "Projects", script: "/js/projects.js", nav: "projects", width: "wide", lead: "Each project is one grant you are writing.", ...w })); }));
   app.get("/giving", wrap(async (req, res) => { res.set("cache-control", "no-cache"); html(res, 200, givingPage({ giving: await givingPublic(), ...(await where(req)) })); }));
   /* the Give button: no payment service is connected, so this page says so and has no form */
   app.get("/give", wrap(async (req, res) => { res.set("cache-control", "no-cache"); html(res, 200, givePage({ open: await givingDoor(), ...(await where(req)) })); }));
@@ -207,12 +243,12 @@ export function buildApp({ env = process.env } = {}) {
   app.get("/treasury", (req, res) => res.redirect(301, "/money"));
   app.get("/steward", (req, res) => res.redirect(301, "/review"));
   /* the front, the board, the terms and the privacy page are the public pages; the signed-in pages and the API are kept out of search */
-  app.get("/robots.txt", (req, res) => res.type("text/plain").send(["User-agent: *", "Disallow: /me", "Disallow: /review", "Disallow: /money", "Disallow: /donations", "Disallow: /steward", "Disallow: /treasury", "Disallow: /join", "Disallow: /api", "Allow: /", "", `Sitemap: ${publicBase(req)}/sitemap.xml`, ""].join("\n")));
+  app.get("/robots.txt", (req, res) => res.type("text/plain").send(["User-agent: *", "Disallow: /me", "Disallow: /review", "Disallow: /money", "Disallow: /donations", "Disallow: /steward", "Disallow: /treasury", "Disallow: /join", "Disallow: /projects", "Disallow: /api", "Allow: /", "", `Sitemap: ${publicBase(req)}/sitemap.xml`, ""].join("\n")));
   /* only what the public may read: the front, the board, the two legal pages, and each open post that a person read. Never a draft, a waiting post, a closed one or a post of a ministry nobody has read. */
   app.get("/sitemap.xml", wrap(async (req, res) => {
     const b = publicBase(req), r = await boardQuery({}, { limit: 500 });
     const pg = await publicPageList();
-    const urls = [["/", null], ["/ministries", null], ["/start", null], ["/board", null], ["/giving", null], ["/take-donations", null], ["/terms", null], ["/privacy", null], ...pg.map((p) => ["/m/" + p.slug, p.live_at]), ...r.posts.map((p) => ["/board/" + p.id, p.posted_at])];
+    const urls = [["/", null], ["/ministries", null], ["/start", null], ["/board", null], ["/grants", null], ["/giving", null], ["/take-donations", null], ["/terms", null], ["/privacy", null], ...pg.map((p) => ["/m/" + p.slug, p.live_at]), ...r.posts.map((p) => ["/board/" + p.id, p.posted_at])];
     res.type("application/xml").set("cache-control", "public, max-age=300").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${b}${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
   }));
   app.get("/favicon.ico", (req, res) => res.type("image/x-icon").set("cache-control", "public, max-age=86400").sendFile(path.join(PUBLIC, "favicon.ico")));

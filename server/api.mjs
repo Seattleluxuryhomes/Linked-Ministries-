@@ -17,6 +17,10 @@ import { toCsv, dollars } from "../lib/csv.mjs";
 import { noticeEmail } from "../lib/email.mjs";
 import { runEden, JOBS as EDEN_JOBS, FREEFORM as EDEN_FREEFORM } from "./eden.mjs";
 import { keyIsSet } from "./eden-engine.mjs";
+import { buildSections, FOCUS_IDS as GRANT_FOCUS_IDS } from "./grant-template.mjs";
+import { runGrantDraft } from "./grant-draft.mjs";
+import { toDocx, toPdf, fileSlug } from "./grant-export.mjs";
+import { storageKind, safeName, newKey, putBytes, getBytes, removeBytes, MAX_FILE_BYTES } from "./storage.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bad = (words, status = 400, code = "bad_request") => Object.assign(new Error(code), { status, words, code });
@@ -402,4 +406,92 @@ export function mount(app, { wrap, publicBase, env = process.env, now = () => Da
     await one(req, "select lm.steward_set($1, $2)", [email, (req.body || {}).on !== false]);
     return { ok: true };
   });
+
+  /* ---- grant projects: a folder for each application. The public list is in index.mjs. The database decides who may open a project. ---- */
+  const dayOrNull = (v) => { const s = str(v, 10); if (!s) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw bad("Type the due date as a year, a month and a day, or leave it empty.", 422, "date_needed"); return s; };
+  const sectionsOf = (v) => {
+    if (!Array.isArray(v)) throw bad("The draft needs its sections.", 422, "sections_not_readable");
+    return v.slice(0, 12).map((s) => ({ key: str(s && s.key, 40), heading: str(s && s.heading, 80), body: String(s && s.body != null ? s.body : "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\r\n?/g, "\n").slice(0, 4000) }));
+  };
+  get("/api/projects", async (req) => (await one(req, "select lm.application_home($1) as h", [str(req.query.q, 80)])).h);
+  get("/api/projects/:id", async (req) => (await one(req, "select lm.application_get($1) as p", [id(req.params.id)])).p);
+  post("/api/projects", async (req) => {
+    const b = req.body || {};
+    const scope = str(b.scope, 12);
+    if (scope !== "team" && scope !== "ministry") throw bad("Choose the team list or your ministry.", 422, "scope_not_known");
+    const catalog = b.catalog ? id(b.catalog) : null;
+    let facts = null;
+    if (catalog) { const row = await one(req, "select lm.catalog_one($1) as c", [catalog]); facts = row.c; if (!facts) throw bad("That grant was not found.", 404, "no_such_catalog"); }
+    await slow(req, "project", 30);
+    const made = await one(req, "select lm.application_create($1,$2,$3,$4::jsonb) as id", [catalog, scope, str(b.title, 200), JSON.stringify(buildSections(facts))]);
+    return { ok: true, id: made.id };
+  }, 201);
+  post("/api/projects/:id/save", async (req) => {
+    const b = req.body || {};
+    return (await one(req, "select lm.application_save($1,$2,$3::jsonb) as r", [id(req.params.id), str(b.title, 200), JSON.stringify(sectionsOf(b.sections))])).r;
+  });
+  post("/api/projects/:id/status", async (req) => ({ ok: true, status: (await one(req, "select lm.application_status($1,$2) as s", [id(req.params.id), str((req.body || {}).status, 20)])).s }));
+  app.post("/api/projects/:id/draft", wrap(async (req, res) => {
+    need(req);
+    const pid = id(req.params.id);
+    const project = (await one(req, "select lm.application_get($1) as p", [pid])).p;
+    const perHour = Math.max(1, Number(env.EDEN_LIMIT_HOUR) || 8), perDay = Math.max(1, Number(env.EDEN_LIMIT_DAY) || 40);
+    if (await limited(`eden-h:${req.user.id}`, perHour, 3600 * 1000) || await limited(`eden-d:${req.user.id}`, perDay, 24 * 3600 * 1000)) {
+      await one(req, "select lm.eden_log($1,'too_many',0,0)", ["grant_draft"]);
+      throw bad("You have asked Eden a lot. Try again in a while.", 429, "too_many");
+    }
+    const r = await runGrantDraft({ project, env });
+    if (r.outcome) await one(req, "select lm.eden_log($1,$2,$3,$4)", ["grant_draft", r.outcome, r.inTokens || 0, r.outTokens || 0]);
+    res.status(r.status).json(r.body);
+  }));
+  app.post("/api/projects/:id/files", express.raw({ type: () => true, limit: MAX_FILE_BYTES + 1024 }), wrap(async (req, res) => {
+    need(req);
+    const pid = id(req.params.id);
+    const name = safeName(req.query.name);
+    if (!name) throw bad("Choose a document or a picture. That kind of file is not kept.", 415, "file_kind");
+    if (!Buffer.isBuffer(req.body) || !req.body.length) throw bad("That file is empty.", 400, "file_empty");
+    if (req.body.length > MAX_FILE_BYTES) throw bad("That file is too big. Keep it under 8 MB.", 413, "file_too_big");
+    await slow(req, "grant-file", 60);
+    const kind = storageKind(env); const key = newKey();
+    if (kind !== "db") await putBytes(key, req.body, env);
+    try {
+      const row = await one(req, "select lm.application_file_add($1,$2,$3,$4,$5,$6,$7) as id", [pid, name, "application/octet-stream", req.body.length, kind, key, kind === "db" ? req.body : null]);
+      res.status(201).json({ ok: true, id: row.id, name, byte_size: req.body.length });
+    } catch (e) { if (kind !== "db") await removeBytes(kind, key, env); throw e; }
+  }));
+  app.get("/api/projects/:id/files/:fid", wrap(async (req, res) => {
+    need(req);
+    const meta = (await one(req, "select lm.application_file_get($1) as f", [id(req.params.fid)])).f;
+    const bytes = meta.storage === "db" ? Buffer.from(String(meta.bytes_b64 || ""), "base64") : await getBytes(meta.storage, meta.storage_key, env);
+    if (!bytes || !bytes.length) throw bad("That file was not found.", 404, "no_such_application");
+    const ext = ((/\.([A-Za-z0-9]+)$/.exec(String(meta.name)) || [])[1] || "bin").toLowerCase();
+    const filename = fileSlug(String(meta.name).replace(/\.[^.]+$/, "")) + "." + ext;
+    res.set({ "content-type": "application/octet-stream", "cache-control": "private, no-store", "content-disposition": `attachment; filename="${filename}"`, "content-length": String(bytes.length) }).end(bytes);
+  }));
+  post("/api/projects/:id/files/:fid/remove", async (req) => {
+    const gone = (await one(req, "select lm.application_file_remove($1) as g", [id(req.params.fid)])).g;
+    if (gone && gone.key) await removeBytes(gone.storage, gone.key, env);
+    return { ok: true };
+  });
+  app.get("/api/projects/:id/export", wrap(async (req, res) => {
+    need(req);
+    const project = (await one(req, "select lm.application_get($1) as p", [id(req.params.id)])).p;
+    const pdf = str(req.query.format, 8) === "pdf";
+    const body = pdf ? toPdf(project) : toDocx(project);
+    const ext = pdf ? "pdf" : "docx";
+    const type = pdf ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    res.set({ "content-type": type, "cache-control": "private, no-store", "content-disposition": `attachment; filename="${fileSlug(project.title)}.${ext}"`, "content-length": String(body.length) }).end(body);
+  }));
+  post("/api/grants/save", async (req) => { await one(req, "select lm.catalog_save($1)", [id((req.body || {}).id)]); return { ok: true, saved: true }; });
+  post("/api/grants/unsave", async (req) => { await one(req, "select lm.catalog_unsave($1)", [id((req.body || {}).id)]); return { ok: true, saved: false }; });
+  post("/api/grants", async (req) => {
+    const b = req.body || {};
+    const focus = str(b.focus, 20).toLowerCase();
+    if (focus && !GRANT_FOCUS_IDS.includes(focus)) throw bad("Choose a focus from the list, or leave it blank.", 422, "focus_not_known");
+    const made = await one(req, "select lm.catalog_write($1,$2,$3,$4::date,$5,$6,$7,$8,$9,$10,$11) as id", [
+      b.id ? id(b.id) : null, str(b.title, 200), str(b.funder, 160), dayOrNull(b.deadline), str(b.deadline_note, 160), str(b.award_note, 80),
+      focus, str(b.eligibility, 300), str(b.requirements, 800), str(b.official_url, 300), b.urgent === true,
+    ]);
+    return { ok: true, id: made.id };
+  }, 201);
 }

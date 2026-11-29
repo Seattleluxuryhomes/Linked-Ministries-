@@ -518,6 +518,21 @@ h1 .vbadge{font-size:16px;margin-left:6px}
 .t-church .meets li,.t-mercy .meets li{font-size:18px}
 .t-mission #m-needs{font-size:24px}
 
+/* grant projects: folders on a pale page, the same cards as the rest of the site */
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px;font-size:15px}
+.drive{display:grid;gap:12px}
+.drive.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.drive.list{grid-template-columns:1fr}
+.drive>.card,.drive>.empty{margin:0}
+.folder h2{font-size:22px;margin-bottom:.35em}
+.pill{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);border:1px solid var(--gold);font-size:13px;font-weight:700}
+.viewbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.savestatus{font-weight:700;color:var(--gold-ink);margin:0 0 8px}
+.filelist{list-style:none;padding:0;margin:8px 0}
+.filelist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.filelist a{min-height:44px;display:inline-flex;align-items:center}
+.checkline{display:flex;align-items:center;gap:8px;min-height:44px}
+
 /* giving everywhere (founder, 2026-11-26): a calm strip with the button, and the Safe giving promise */
 .give-strip{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:2px solid var(--gold);background:var(--gold-soft);margin:16px 0}
 .give-strip p{margin:4px 0}
