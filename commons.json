@@ -100,7 +100,7 @@
       "origin_path": "behavioral-health-app/lib/dbtls.mjs",
       "origin_sha256": "0a50eae5b27f113d8a346ca8e3fb60c27b5fc9997df7bd7d1086ad450ec9ed83",
       "local_path": "lib/dbtls.mjs",
-      "local_sha256": "cdb501688b51246b526902585e19be702207323739d310d23a1765012f8b2ceb",
+      "local_sha256": "6e6841070f666a1f93231a5d35963f16f0361da0d609c85d72001b51ce5e4489",
       "note": "One change: the default database name is linked_ministries."
     },
     {
@@ -309,7 +309,7 @@
       "origin_path": "behavioral-health-app/tests/light-test.mjs",
       "origin_sha256": "0333b6adabeac2ee58328e7426ee6b56dd8555adae26091442ebf2581079ee8d",
       "local_path": "tests/light-test.mjs",
-      "local_sha256": "4e6b26a16e70d4942dc4e54780d56cca2e081ca5fe3c854fdffad594dae4bbef",
+      "local_sha256": "c7099a43cc68e0a6eade227710dc2e5028e579b93e4b79d39bf281b890bb45e9",
       "note": "Same method (stylesheet tokens, painted pages, a dark panel is caught); adds a check for red and for contrast."
     },
     {
