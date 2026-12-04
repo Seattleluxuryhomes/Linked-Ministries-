@@ -309,7 +309,7 @@
       "origin_path": "behavioral-health-app/tests/light-test.mjs",
       "origin_sha256": "0333b6adabeac2ee58328e7426ee6b56dd8555adae26091442ebf2581079ee8d",
       "local_path": "tests/light-test.mjs",
-      "local_sha256": "4e6b26a16e70d4942dc4e54780d56cca2e081ca5fe3c854fdffad594dae4bbef",
+      "local_sha256": "c7099a43cc68e0a6eade227710dc2e5028e579b93e4b79d39bf281b890bb45e9",
       "note": "Same method (stylesheet tokens, painted pages, a dark panel is caught); adds a check for red and for contrast."
     },
     {
@@ -353,7 +353,7 @@
       "origin_path": "behavioral-health-app/tests/unit-test.mjs",
       "origin_sha256": "55ada112cd322258580d70583c104cec99970d3166a8f4546e785919812d4cb5",
       "local_path": "tests/unit-test.mjs",
-      "local_sha256": "6088df8b36c77f685f285af45103286ef444e0aab3deefc6b30162bb63a04e7c",
+      "local_sha256": "62604d531a6e1de41c8a0c31af336d3f45f7df652b827a5f552dfa1933f87f09",
       "note": "The licence check, the commons check, the no-key scan and the migration checks are the original's."
     },
     {
