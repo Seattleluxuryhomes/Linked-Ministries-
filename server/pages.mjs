@@ -24,6 +24,24 @@ const ICO_FREE = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 const ICO_PERSON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>`;
 const ICO_NOMONEY = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>`;
 
+/* the program's six things, as line icons in the one gold (Disciples' Authority on the front) */
+const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const DA_ICONS = {
+  book: ico('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6"/>'),
+  steps: ico('<path d="M4 20h4v-4h4v-4h4V8h4"/><circle cx="20" cy="4" r="1.5"/>'),
+  lamp: ico('<path d="M12 3c2.5 3 4 5 4 7.5a4 4 0 0 1-8 0C8 8 9.5 6 12 3z"/><path d="M9 21h6M10 17h4"/>'),
+  ask: ico('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5"/><path d="M12 16.5h.01"/>'),
+  phone: ico('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/>'),
+  free: ico('<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'),
+};
+/* Disciples' Authority's own screens, taken from the running app in its light look (scratch tool: a phone, 390 wide) */
+export const DA_IMG = [
+  { src: "/img/da-home.jpg", w: 780, h: 1688, alt: "Disciples' Authority on a phone: the verse for today, and the Lamp button at the bottom." },
+  { src: "/img/da-weeks.jpg", w: 780, h: 1688, alt: "The 24 weeks on a phone: six months of study, one week at a time." },
+  { src: "/img/da-verse.jpg", w: 780, h: 1688, alt: "A verse made into a picture to save or share, with buttons to listen and to save it." },
+];
+export const DA_APP = "https://www.disciplesauthority.org/app/";
+
 /* the front's picture: two rings and four posts, as lines. No words and no numbers, so it claims nothing. */
 export const ART = `<svg class="art" viewBox="0 0 480 400" fill="none" aria-hidden="true"><g stroke="#d97706" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"><path d="M132 114L196 172"/><path d="M348 114L284 172"/><path d="M132 286L196 228"/><path d="M348 286L284 228"/></g><g stroke="#1b2430" stroke-width="2" fill="#ffffff"><rect x="24" y="30" width="150" height="86" rx="14"/><rect x="306" y="30" width="150" height="86" rx="14"/><rect x="24" y="284" width="150" height="86" rx="14"/><rect x="306" y="284" width="150" height="86" rx="14"/></g><g stroke="#d97706" stroke-width="2"><rect x="38" y="44" width="40" height="16" rx="8"/><rect x="320" y="44" width="40" height="16" rx="8"/><rect x="38" y="298" width="40" height="16" rx="8"/><rect x="320" y="298" width="40" height="16" rx="8"/></g><g stroke="#c9bfae" stroke-width="6" stroke-linecap="round"><path d="M38 80h96M38 96h62M320 80h96M320 96h62M38 334h96M38 350h62M320 334h96M320 350h62"/></g><circle cx="212" cy="200" r="44" stroke="#1b2430" stroke-width="9"/><circle cx="268" cy="200" r="44" stroke="#d97706" stroke-width="9"/><path d="M250.1 222A44 44 0 0 1 225.6 241.8" stroke="#ffffff" stroke-width="17"/><path d="M250.1 222A44 44 0 0 1 225.6 241.8" stroke="#1b2430" stroke-width="9"/></svg>`;
 
@@ -79,7 +97,7 @@ ${image ? "" : `<meta property="og:image:width" content="1200">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top"><div class="wrap wide">
 <a class="lock" href="/" aria-label="${e(PRODUCT.name)}, home">${MARK}<span class="words"><span class="name">${e(PRODUCT.name)}</span><span class="small">${e(PRODUCT.domain)}</span></span></a>
-<nav class="nav" aria-label="Main"><a href="/ministries"${nav === "ministries" ? ' aria-current="page"' : ""}>Ministries</a><a href="/board"${nav === "board" ? ' aria-current="page"' : ""}>Board</a><a href="/giving"${nav === "giving" ? ' aria-current="page"' : ""}>Giving</a><a href="/me"${nav === "me" ? ' aria-current="page"' : ""}>My ministry</a>${donate ? `<a class="btn small donate" href="/give"${nav === "give" ? ' aria-current="page"' : ""}>${e(DONATE)}</a>` : ""}<a class="btn small${donate ? " ghost" : ""}" href="/join"${nav === "join" ? ' aria-current="page"' : ""}>Join the network</a></nav>
+<nav class="nav" aria-label="Main"><a class="nav-da" href="/#disciples-authority">${e(PRODUCT.da.name)}</a><a href="/ministries"${nav === "ministries" ? ' aria-current="page"' : ""}>Ministries</a><a href="/board"${nav === "board" ? ' aria-current="page"' : ""}>Board</a><a href="/giving"${nav === "giving" ? ' aria-current="page"' : ""}>Giving</a><a href="/me"${nav === "me" ? ' aria-current="page"' : ""}>My ministry</a>${donate ? `<a class="btn small donate" href="/give"${nav === "give" ? ' aria-current="page"' : ""}>${e(DONATE)}</a>` : ""}<a class="btn small${donate ? " ghost" : ""}" href="/join"${nav === "join" ? ' aria-current="page"' : ""}>Join the network</a></nav>
 </div></header>
 <main id="main" tabindex="-1">
 ${body}
@@ -145,13 +163,15 @@ export function frontPage({ latest, base = "", notice = "", giving = { open: fal
     ["How do gifts work?", ["A person on the money team writes each gift down and gives it a numbered receipt. Two people on the money team handle each grant, and the board votes by name.", "Gifts online open after the state registration is filed. Until then, no gift is taken here."]],
     ["Is my gift deductible?", deductibleAnswer(flags)],
   ];
-  const body = `<section class="hero"><div class="wrap wide hero-grid">
+  const open = !!(giving && giving.open);
+  const da = PRODUCT.da.name;
+  const body = `<section class="hero"><div class="glow" aria-hidden="true"></div><div class="wrap wide hero-grid">
 <div class="hero-words">
-<p class="eyebrow rise">A free network</p>
+<p class="eyebrow rise">A free network of ministries</p>
 <h1 class="rise">Ministries helping ministries.</h1>
-<p class="lead rise">Linked Ministries is a place where a ministry says what it needs, or what it can give. Another ministry answers. A person at Linked Ministries reads every post before it goes up.</p>
-${verse("gal_6_2","rise")}
-<p class="cta rise">${giving && giving.open ? `<a class="btn donate" href="/give">${e(DONATE)}</a> ` : ""}<a class="btn${giving && giving.open ? " ghost" : ""}" href="/ministries">See the ministries</a> <a class="btn ghost" href="/board">See the board</a> <a class="btn ghost" href="#website">Start your ministry's website</a></p>
+<p class="lead rise">A ministry posts what it needs, or what it can give. Another ministry answers. We also run ${e(da)}. It is a free walk of faith and recovery, 24 weeks long.</p>
+<div class="cta-grid rise${open ? " has-give" : ""}">${open ? `<a class="btn donate big" href="/give">${e(DONATE)}</a>` : ""}<a class="btn" href="/ministries">See the ministries</a><a class="btn ghost" href="/join">Join the network</a><a class="btn ghost wide-row" href="#website">Start your ministry's website</a></div>
+<a class="program-pill rise" href="#disciples-authority"><span class="pill-label">Our main program</span><span class="pill-name">${e(da)}</span><span class="pill-go" aria-hidden="true">&rarr;</span></a>
 <ul class="chips rise" aria-label="What to know">
 <li>${ICO_FREE}<span>Free to use</span></li>
 <li>${ICO_PERSON}<span>Read by a person</span></li>
@@ -162,6 +182,26 @@ ${verse("gal_6_2","rise")}
 <figure class="phone"><div class="frame"><img src="${f.ministry.src}" width="${f.ministry.w}" height="${f.ministry.h}" alt="A ministry's own page, on a phone: its name, one line about it, and a picture of tables set for a meal." decoding="async"></div><figcaption>A ministry's own page</figcaption></figure>
 <figure class="phone"><div class="frame"><img src="${f.post.src}" width="${f.post.w}" height="${f.post.h}" alt="A post on the board, on a phone: an ask for ten folding tables, with a button to answer it." decoding="async"></div><figcaption>A post on the board</figcaption></figure>
 <p class="sample">Screenshots of this site, with a sample ministry.</p>
+</div>
+</div>
+<div class="wrap wide">${verse("gal_6_2","rise hero-verse")}</div></section>
+<section class="band program reveal" id="disciples-authority"><div class="wrap wide program-grid">
+<div class="program-words">
+<p class="eyebrow">Our main program</p>
+<h2 class="program-title">${e(da)}</h2>
+<p class="lead">A free walk of faith and recovery, 24 weeks long. A person can walk it alone. A church, a group or a recovery house can walk it together. It costs nothing, for anyone, ever.</p>
+<ul class="features">
+<li>${DA_ICONS.book}<div><strong>The Bible in 900+ languages</strong><span>Read it or hear it read aloud, in your own language.</span></div></li>
+<li>${DA_ICONS.steps}<div><strong>24 weeks, one step at a time</strong><span>Teaching, questions, a private journal and a weekly check-in.</span></div></li>
+<li>${DA_ICONS.lamp}<div><strong>The Lamp</strong><span>Scripture, prayer and real help, one tap away, day or night.</span></div></li>
+<li>${DA_ICONS.ask}<div><strong>Ask Eden about the Bible</strong><span>Every answer names the chapter and verse it stands on.</span></div></li>
+<li>${DA_ICONS.phone}<div><strong>A verse on your lock screen</strong><span>A new verse every hour or every day, if you want it.</span></div></li>
+<li>${DA_ICONS.free}<div><strong>Free, with no ads</strong><span>Prayer and help are never behind a paywall.</span></div></li>
+</ul>
+<div class="cta-grid two"><a class="btn" href="${e(DA_APP)}" rel="noopener">Open ${e(da)}</a><a class="btn ghost" href="${e(PRODUCT.da.url)}" rel="noopener">Learn more</a></div>
+</div>
+<div class="program-art" aria-label="${e(da)} on a phone">
+${DA_IMG.map((im, i) => `<figure class="phone p${i + 1}"><div class="frame"><img src="${im.src}" width="${im.w}" height="${im.h}" alt="${e(im.alt)}" loading="lazy" decoding="async"></div></figure>`).join("")}
 </div>
 </div></section>
 <section class="band" id="world"><div class="wrap wide">
@@ -194,14 +234,17 @@ ${verse("ps_68_5_6")}
 <div class="card lift"><p class="label">Planned</p><h3>Sober-living housing</h3><p>We plan to open housing for people in recovery. It is not open yet, and nothing is taking applications.</p>${verse("isa_58_7","tight")}</div>
 </div>
 </div></section>
-<section class="band alt"><div class="wrap wide">
-<h2>Giving</h2>
+<section class="band alt give-band reveal" id="giving"><div class="wrap wide">
+<p class="eyebrow">Giving</p>
+<h2>Every gift is written down. Every grant is shown.</h2>
+<p class="lead">People give to Linked Ministries. The board votes on where each gift goes, and the vote is written down by name. No one person can move money alone.</p>
 ${verse("cor2_9_7")}
-<div class="three">
-<div class="card"><p class="label">How it works</p><h3>Gifts come in. Grants go out.</h3><p>People give to Linked Ministries. The board picks where the money goes. It can go to a ministry's ask. It can go to housing for people in recovery. It can go to the free program. The board votes. The vote is written down.</p></div>
-<div class="card"><p class="label">What you can see</p><h3>Every grant, published.</h3><p>Who got it, how much, what for, and the day the board said yes. Every gift gets a numbered receipt. No one person can move money alone.</p></div>
-<div class="card"><p class="label">Today</p>${giving && giving.open ? `<h3>Gifts online are open.</h3><p>The board says the registration is filed. Gifts online go through Zeffy, and Zeffy emails the receipt. Every grant is shown on the giving page.</p><p><a class="btn donate" href="/give">${e(DONATE)}</a></p>` : `<h3>Not taking gifts online yet.</h3><p>Linked Ministries is ${flags.FORMED ? "a Washington nonprofit" : "forming as a Washington nonprofit"}. Online giving opens after the state registration is filed. <a href="/giving">We will say there when it does.</a></p>`}<p><a class="btn ghost small" href="/giving">Where the money went</a></p></div>
-</div>
+<ol class="three where">
+<li class="card lift"><span class="num" aria-hidden="true">1</span><h3>A ministry's need</h3><p>Food, tables, a van. The board can meet a need posted on the board.</p></li>
+<li class="card lift"><span class="num" aria-hidden="true">2</span><h3>${e(PRODUCT.da.name)}</h3><p>It keeps the Bible, the 24 weeks and the Lamp free for every person.</p></li>
+<li class="card lift"><span class="num" aria-hidden="true">3</span><h3>Housing, planned</h3><p>Sober-living housing for people in recovery. It is not open yet.</p></li>
+</ol>
+<div class="card give-now"><div><p class="label">Today</p>${open ? `<h3>Gifts online are open.</h3><p>Gifts online go through Zeffy, and Zeffy emails your receipt. Every grant is shown on the giving page.</p><p><a class="btn donate big" href="/give">${e(DONATE)}</a></p>` : `<h3>Not taking gifts online yet.</h3><p>Linked Ministries is ${flags.FORMED ? "a Washington nonprofit" : "forming as a Washington nonprofit"}. Online giving opens after the state registration is filed. <a href="/giving">We will say there when it does.</a></p>`}</div><p class="row"><a class="btn ghost" href="/giving">Where the money went</a></p></div>
 </div></section>
 ${people}
 <section class="band"><div class="wrap wide">
@@ -221,7 +264,7 @@ ${notice ? `<section class="band" id="contact"><div class="wrap wide"><div class
 <div class="card cta-card" id="website"><div><h2>Start your ministry's website</h2><p class="cta-words">Your ministry can have a free website here. It has your colors and pictures. It has the Bible in your language. It has a way to give. First, join the network. We check each new ministry. Then start your site from My ministry, or we can build it with you.</p></div><p class="row"><a class="btn" href="/join">Start your ministry's website</a></p></div>
 <div class="card cta-card"><div><h2>Join the network</h2><p>It is free. Sign in with your email, tell us about your ministry, and post your first ask or give.</p></div><p class="row"><a class="btn" href="/join">Join the network</a><a class="btn ghost" href="/board">See the board</a></p></div>
 </div></section>`;
-  return layout({ body, description: "Linked Ministries is a free network where ministries post what they need or what they can give, and other ministries answer.", nav: "", base, path: "/", notice, donate: !!(giving && giving.open) });
+  return layout({ body, description: "Linked Ministries is a free network where ministries post what they need or what they can give, and other ministries answer. It runs Disciples' Authority, a free 24-week walk of faith and recovery.", nav: "", base, path: "/", notice, donate: open, script: "/js/reveal.js" });
 }
 
 /* ---- the board ------------------------------------------------------------------------------------------------------------------ */

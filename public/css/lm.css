@@ -528,6 +528,80 @@ h1 .vbadge{font-size:16px;margin-left:6px}
 .checks li{position:relative;padding-left:32px;margin:12px 0;line-height:1.5}
 .checks li::before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--gold-soft);border:1px solid var(--gold);color:var(--gold-ink);font-weight:700;text-align:center;line-height:22px;font-size:14px}
 
+/* ---- the front, 2026-12-04 (founder: "Disciples' Authority needs to be a major part of this website"; "I can't find an easy way to
+   donate"). The first screen names the program and keeps its buttons in a tidy grid; the program has its own band with its own screens;
+   giving says where a gift goes, beside the button. Motion: a slow warm light behind the first screen, and each section eases up once as a
+   person scrolls to it (public/js/reveal.js). A person who asks for less motion gets none of it. */
+.hero{position:relative;overflow:hidden;isolation:isolate}
+.hero .glow{position:absolute;inset:-30% -20% auto auto;width:780px;height:780px;border-radius:50%;background:radial-gradient(closest-side,rgba(217,119,6,.16),rgba(217,119,6,.06) 55%,rgba(217,119,6,0));z-index:-1;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-90px,70px) scale(1.12)}}
+@media (max-width:899px){.hero .glow{width:520px;height:520px;inset:-160px -200px auto auto}}
+.hero h1{letter-spacing:-.02em}
+@media (min-width:900px){.hero h1{font-size:64px;line-height:1.04}}
+.cta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0 16px;max-width:520px}
+.cta-grid .btn{width:100%;min-height:52px}
+.cta-grid .btn.big{grid-column:1/-1}
+.btn.donate.big{min-height:56px;font-size:18px;box-shadow:0 8px 22px rgba(217,119,6,.28)}
+@media (max-width:380px){.cta-grid{grid-template-columns:1fr}}
+.program-pill{display:flex;align-items:center;gap:12px;max-width:520px;padding:12px 16px;margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.program-pill:hover{transform:translateY(-2px);box-shadow:var(--shadow-up)}
+.program-pill .pill-label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-ink);white-space:nowrap}
+.program-pill .pill-name{font:600 18px/1.2 var(--display);flex:1;min-width:0}
+.program-pill .pill-go{font-size:20px;color:var(--gold-ink);transition:transform .2s var(--ease)}
+.program-pill:hover .pill-go{transform:translateX(4px)}
+@media (max-width:420px){.program-pill{flex-wrap:wrap;gap:2px 10px}.program-pill .pill-label{flex-basis:100%}}
+.hero-verse{max-width:640px;margin:28px 0 0}
+@media (min-width:900px){.hero-verse{margin-top:40px}}
+.nav a.nav-da{display:none}
+@media (min-width:1100px){.nav a.nav-da{display:inline-flex}.top .nav{gap:4px 18px;font-size:15.5px;flex-wrap:nowrap}.top .nav .btn.small{padding:8px 14px}}
+/* on a phone the ways around are one row, and the two buttons share the row under it */
+@media (max-width:640px){.nav .btn.donate,.nav .btn.donate+.btn{flex:1 1 0;margin-left:0}.nav .btn.donate{margin-left:0}}
+.cta-grid .btn{padding:10px 12px}
+@media (max-width:640px){.cta-grid .btn:not(.big){font-size:15px}}
+
+/* the program's band: words and six things on one side, three of its own screens fanned on the other */
+.band.program{background:linear-gradient(180deg,var(--card),var(--gold-soft));border-top:3px solid var(--gold)}
+.program-grid{display:grid;gap:36px}
+@media (min-width:900px){.program-grid{grid-template-columns:1fr 1fr;gap:56px;align-items:center}}
+.program-title{font-size:40px;letter-spacing:-.02em;margin-bottom:.3em}
+@media (min-width:900px){.program-title{font-size:56px}}
+.features{list-style:none;margin:22px 0 24px;padding:0;display:grid;gap:14px}
+@media (min-width:640px){.features{grid-template-columns:1fr 1fr;gap:18px 22px}}
+.features li{display:flex;gap:12px;align-items:flex-start}
+.features .ico{width:40px;height:40px;padding:9px;border-radius:12px;background:var(--card);border:1px solid var(--note-line);box-shadow:var(--shadow)}
+.features strong{display:block;font-size:16.5px;line-height:1.3;margin:1px 0 2px}
+.features span{display:block;color:var(--muted);font-size:15px;line-height:1.45}
+.cta-grid.two{margin:0}
+.program-art{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start;max-width:600px;margin:0 auto;width:100%}
+.program-art .frame{border-radius:22px;padding:5px}
+.program-art .frame img{border-radius:17px}
+.program-art .p1{margin-top:28px}.program-art .p3{margin-top:28px}
+@media (min-width:900px){.program-art{gap:18px}.program-art .p1{margin-top:56px}.program-art .p1 .frame{transform:rotate(-3deg)}.program-art .p3{margin-top:56px}.program-art .p3 .frame{transform:rotate(3deg)}}
+
+/* giving: where a gift goes, then today's door */
+.give-band .lead{margin-bottom:1em}
+.where{counter-reset:none}
+.where h3{margin-bottom:.35em}
+.give-now{display:grid;gap:16px;align-items:center;margin-top:var(--gap);border-top:4px solid var(--gold)}
+@media (min-width:800px){.give-now{grid-template-columns:1fr auto;gap:32px;padding:28px 32px}}
+.give-now .btn.donate.big{width:auto;min-width:260px}
+
+/* each section eases up once, as a person reaches it; only sections that start below the first screen wait */
+.reveal.waiting{opacity:0;transform:translateY(28px)}
+.reveal.waiting.in{opacity:1;transform:none;transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.reveal.in .three>*{animation:rise .7s var(--ease) both}
+.reveal.in .three>*:nth-child(2){animation-delay:.08s}.reveal.in .three>*:nth-child(3){animation-delay:.16s}
+.reveal.in .program-art .phone{animation:rise .9s var(--ease) both}
+.reveal.in .program-art .p2{animation-delay:.1s}.reveal.in .program-art .p3{animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){
+  .hero .glow{animation:none}
+  .reveal.waiting{opacity:1;transform:none}
+  .reveal.in .three>*,.reveal.in .program-art .phone{animation:none}
+  .program-pill,.program-pill .pill-go{transition:none}
+}
+@media (max-width:520px){.cta-grid.two{grid-template-columns:1fr}}
+@media (min-width:900px){.program-art{max-width:640px}}
+.give-now p{max-width:52ch}
 /* ---- a ministry's own colours (migration 0012). Only /m/<slug> and its Bible wear a theme; the network's own pages keep the one gold.
    Every theme keeps the light rules: a pale ground, a pale band, dark words, a deep shade that reads at 7 to 1, and never red. The values
    come from server/themes.mjs (node tools/make-themes.mjs writes the block between the two markers; the unit test checks they match). */
@@ -621,3 +695,4 @@ html.themed,body.themed{background:var(--t-ground)}
 .build-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .build-list li:last-child{border-bottom:0}
 .build-list .grow{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.cta-grid .btn.wide-row{grid-column:1/-1}

@@ -353,7 +353,7 @@
       "origin_path": "behavioral-health-app/tests/unit-test.mjs",
       "origin_sha256": "55ada112cd322258580d70583c104cec99970d3166a8f4546e785919812d4cb5",
       "local_path": "tests/unit-test.mjs",
-      "local_sha256": "3904445783b09fc19fcb3af1c30db3d7f8e91adaf63808dbbb122de2fe2a9ee5",
+      "local_sha256": "4d620dcb7a1a33e3780e59ba17aa0a2e24907e6b9779641321ea1831d0f667c2",
       "note": "The licence check, the commons check, the no-key scan and the migration checks are the original's."
     },
     {
