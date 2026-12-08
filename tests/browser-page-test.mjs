@@ -38,7 +38,7 @@ for (const kind of ["phone", "desk"]) {
   const L = await open(browser, s.base, kind); await L.ctx.addCookies([asCookie(lead)]);
   await L.page.goto("/me");
   await L.page.waitForSelector("[data-page-card] [data-act=page-start]");
-  ok(/A page of your own at linkedm\.org/.test(await L.page.locator("[data-page-card]").innerText()), `${kind}: /me offers the page, in plain words`);
+  ok(/A website of your own at linkedm\.org/.test(await L.page.locator("[data-page-card]").innerText()), `${kind}: /me offers the page, in plain words`);
   await calm(L.page, `${kind}: /me before the page`); await big(L.page, `${kind}: /me before the page`);
   await L.page.click("[data-act=page-start]");
   await L.page.waitForSelector("[data-page-form]");

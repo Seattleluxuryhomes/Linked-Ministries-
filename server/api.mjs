@@ -65,7 +65,7 @@ function postFields(b, now) {
 }
 
 /* the fields of a ministry's public page, cleaned for a friendlier sentence than the database's (the database holds every rule too) */
-function pageFields(b) {
+function pageFields(b, { team = false } = {}) {
   const meets = (Array.isArray(b.meets) ? b.meets : []).slice(0, 8).map((r) => ({ day: str(r && r.day, 30), time: str(r && r.time, 30), place: str(r && r.place, 120) }));
   const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 12).map((p) => ({ id: str(p && p.id, 36).toLowerCase(), alt: str(p && p.alt, 160) }));
   const verse = str(b.verse, 30);
@@ -78,9 +78,10 @@ function pageFields(b) {
   if (bible.some((x) => !translation(x))) throw bad("Choose a Bible language from the list.", 422, "bible_not_known");
   const f = { name: str(b.name, 120), city: str(b.city, 80), state: str(b.state, 2).toUpperCase(), slug: str(b.slug, 60).toLowerCase(),
     draft: { tagline: str(b.tagline, 140), about: str(b.about, 3000), meets, email: str(b.email, 254).toLowerCase(), phone: str(b.phone, 30), website: str(b.website, 200), give_url: str(b.give_url, 300), verse, theme, bible, photos, da: b.da === true, bible_name: str(b.bible_name, 40) } };
-  if (f.name.length < 2) throw bad("Type your ministry's name.", 422, "name_needed");
-  if (f.city.length < 2) throw bad("Type your city.", 422, "city_needed");
-  if (!STATE_CODES.includes(f.state)) throw bad("Choose your state.", 422, "state_needed");
+  /* the team never changes a ministry's name or city from the page form (0014): those stay the ministry's own */
+  if (!team && f.name.length < 2) throw bad("Type your ministry's name.", 422, "name_needed");
+  if (!team && f.city.length < 2) throw bad("Type your city.", 422, "city_needed");
+  if (!team && !STATE_CODES.includes(f.state)) throw bad("Choose your state.", 422, "state_needed");
   if (f.draft.tagline.length < 5) throw bad("Write one line that says what your ministry is.", 422, "tagline_needed");
   if (f.draft.about.length < 20) throw bad("Tell people about your ministry in your own words. At least 20 letters.", 422, "about_page_needed");
   if (f.draft.email && !EMAIL.test(f.draft.email)) throw bad("That email address does not look right. Or leave it empty.", 422, "email_not_readable");
@@ -377,6 +378,27 @@ export function mount(app, { wrap, publicBase, env = process.env, now = () => Da
     await one(req, "select lm.page_review($1, $2, $3)", [id(req.params.id), d === "approve", str((req.body || {}).note, 1000) || null]);
     return { ok: true };
   });
+  /* 0014: the team builds a verified ministry's website from the same form. The database refuses anyone not on the team. */
+  get("/api/steward/ministries", async (req) => (await one(req, "select lm.steward_ministries() as l")).l);
+  get("/api/steward/build/:id", async (req) => ({ ...(await one(req, "select lm.page_for($1) as p", [id(req.params.id)])).p,
+    verses: Object.entries(VERSES).map(([key, v]) => ({ key, ref: v.ref, text: v.text })),
+    themes: THEME_LIST.map(([key, name]) => ({ key, name })), bibles: TRANSLATIONS.map((t) => ({ id: t.id, language: t.language, native: t.native, name: t.name })) }));
+  post("/api/steward/build/:id", async (req) => {
+    const b = req.body || {}, f = pageFields(b, { team: true });
+    await slow(req, "page", 60);
+    const r = await one(req, "select lm.page_save_for($1,$2,$3::jsonb,$4) as r", [id(req.params.id), f.slug, JSON.stringify(f.draft), b.publish === true]);
+    return { ok: true, ...r.r };
+  });
+  app.post("/api/steward/build/:id/photos", express.raw({ type: ["image/jpeg", "image/png"], limit: MAX_BYTES + 4096 }), wrap(async (req, res) => {
+    need(req);
+    if (!Buffer.isBuffer(req.body) || !req.body.length) throw bad("Choose a JPEG or a PNG picture.", 415, "not_a_picture");
+    const c = cleanPhoto(req.body);
+    if (!c.ok) throw bad(c.words, c.code === "photo_too_big" ? 413 : 422, c.code);
+    await slow(req, "photo", 40);
+    const alt = str(req.query.alt, 160);
+    const r = await one(req, "select lm.photo_add_for($1,$2,$3,$4) as id", [id(req.params.id), c.type, c.bytes, alt || null]);
+    res.status(201).json({ ok: true, id: r.id, alt, width: c.width, height: c.height });
+  }));
   post("/api/steward/reports/:id/resolve", async (req) => {
     const a = str((req.body || {}).action, 8);
     if (a !== "close" && a !== "keep") throw bad("Choose close the post, or keep it.", 400, "decision_needed");

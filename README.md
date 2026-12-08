@@ -85,6 +85,11 @@ The Bible's text is in `data/bible/`: `books.json` (the 66 books), `translations
 licence allows it: add it to `translations.json` with `ready: true`, then `node tools/import-bible.mjs <id> <source.json>`.
 After changing a theme's accent in `server/themes.mjs`, run `node tools/make-themes.mjs`.
 
+Migration 0014 (founder, 2026-12-08): a person on the Linked Ministries team builds a verified ministry's website from Review, "Build a
+ministry's website", with the same form, then "Save as a draft" or "Save and publish". Routes: `GET /api/steward/ministries`,
+`GET|POST /api/steward/build/<ministry id>`, `POST /api/steward/build/<ministry id>/photos`. The ministry can still start or change its own
+from My ministry ("Start your ministry's website").
+
 Migration 0013 (founder, 2026-12-08): the Bible is called "Disciples' Authority Bible" unless the ministry names it ("Your Bible's name" on
 the form), and a switch, "We walk with people through Disciples' Authority", puts a card on the page that links to disciplesauthority.org
 with the ministry's address (`?from=<slug>`). Nothing else moves between the two apps.

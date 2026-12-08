@@ -132,6 +132,16 @@ to the ministry that's applying."
   `server/bible.mjs`) on its pages and its card, unless the ministry gives it a name of its own (1 to 40 letters). The rest of the site is the
   ministry's through its theme and pictures.
 
+## The team builds a verified ministry's website (migration 0014)
+
+Founder, 2026-12-08: "They have to be verified first but we should be able to build their website based on this template." Asked who builds it,
+answered "Both". A ministry starts its own from My ministry ("Start your ministry's website"); a person on the team builds one for any verified
+ministry from Review ("Build a ministry's website": the same form, `pageForm` with `team`). `lm.page_save_for` refuses anyone not on the team
+and any ministry not verified, runs the same `lm.page_clean`, never changes the ministry's name or city, and "Save and publish" makes the page
+public at once as an approval with the team member's name (`live_by`, and a `page.approved` event marked `built_by_team`). The lead can change
+it later from My ministry; that change waits for review as before. A person on the team can see any picture. The front page has a "Start your
+ministry's website" card that explains the steps.
+
 ## Installable app
 
 The site installs to a phone (founder, 2026-10-18: "Make sure the app is downloadable to a phone"). The pattern is Cross Universal's D-290,

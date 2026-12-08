@@ -128,5 +128,35 @@ for (const kind of ["phone", "desk"]) {
   await V.close();
 }
 
+/* ---- 0014: a person at Linked Ministries builds a verified ministry's website from Review ---- */
+for (const kind of ["phone", "desk"]) {
+  const tag = kind === "phone" ? "p" : "d", px = kind === "phone" ? 390 : 1440;
+  const lead = client(s.base); await signIn(lead, s, `lead.${tag}@cedar.example`);
+  await lead.post("/api/ministry", { name: `Cedar ${tag.toUpperCase()} Mission`, city: "Everett", state: "WA", about: "We hand out groceries every Friday and pray with anyone who asks.", contact_name: "Cy Cedar", contact_email: `lead.${tag}@cedar.example`, website: "" });
+  const mid = (await lead.get("/api/me")).json.ministry.id;
+  await stew.post(`/api/steward/ministries/${mid}/review`, { decision: "approve" });
+  const R = await open(browser, s.base, kind); await R.ctx.addCookies([asCookie(stew)]);
+  await R.page.goto("/review"); await R.page.waitForSelector("[data-build-list]");
+  const row = R.page.locator(`[data-build="${mid}"]`);
+  ok(/No website yet/.test(await row.innerText()), `${kind}: Review lists the verified ministry, with no website yet`);
+  await calm(R.page, `${kind}: Review with the build list`); await big(R.page, `${kind}: Review with the build list`); await light(R.page, `${kind}: Review with the build list`);
+  await row.locator("[data-act=build]").click(); await R.page.waitForSelector("[data-page-form]");
+  ok(/Website for Cedar/.test(await R.page.locator("[data-page-form] h3").innerText()) && await R.page.locator("input[name=name]").isDisabled(), `${kind}: the same form opens for the ministry, its name fixed`);
+  await R.page.click(".theme-pick.theme-ocean");
+  await R.page.fill("input[name=tagline]", "Groceries every Friday, and prayer for anyone");
+  await R.page.fill("textarea[name=about]", "We hand out groceries every Friday at four. Anyone may come, and we pray with anyone who asks.");
+  await R.page.setInputFiles("#page-photo-file", photoFile); await R.page.waitForSelector("[data-photos] img");
+  await calm(R.page, `${kind}: the team's form`); await big(R.page, `${kind}: the team's form`);
+  await snap(R.page, `team-build-form-${px}`);
+  await R.page.click("[data-act=page-send]");
+  await R.page.waitForSelector(`text=Published. It is live at linkedm.org/m/cedar-${tag}-mission`);
+  ok(/Live/.test(await R.page.locator(`[data-build="${mid}"]`).innerText()), `${kind}: after Save and publish, Review shows the website as live`);
+  ok(R.errors.length === 0, `${kind}: zero page errors on Review`, R.errors.slice(0, 3)); await R.close();
+  const V = await open(browser, s.base, kind); await V.page.goto(`/m/cedar-${tag}-mission`);
+  ok(await V.page.evaluate(() => document.body.classList.contains("theme-ocean")) && (await V.page.locator(".mphoto img").count()) === 1 && /Groceries every Friday/.test(await V.page.locator("main").innerText()), `${kind}: anyone can open the website the team built, in its colour, with its picture`);
+  await light(V.page, `${kind}: the website the team built`); await snap(V.page, `team-built-page-${px}`); await V.close();
+  const L = await open(browser, s.base, kind); await L.ctx.addCookies([asCookie(lead)]); await L.page.goto("/me"); await L.page.waitForSelector("[data-page-card]");
+  ok(/Open your public page/.test(await L.page.locator("[data-page-card]").innerText()), `${kind}: the ministry finds its website on My ministry, ready to change`); await L.close();
+}
 await browser.close(); await s.stop(); await pool.end();
 process.exit(T.done());

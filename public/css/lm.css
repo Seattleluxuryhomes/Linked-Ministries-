@@ -544,3 +544,8 @@ html.themed,body.themed{background:var(--t-ground)}
 .check:has(input:checked) .tick{border-width:7px;border-color:var(--ink)}
 .check:has(input:checked){background:var(--gold-soft)}
 .check:has(input:focus-visible){outline:3px solid var(--gold-ink);outline-offset:2px}
+/* Review: the verified ministries, each with a button to build or change its website (0014) */
+.build-list{list-style:none;margin:0;padding:0}
+.build-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.build-list li:last-child{border-bottom:0}
+.build-list .grow{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}

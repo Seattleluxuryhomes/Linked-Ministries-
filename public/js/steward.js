@@ -2,20 +2,49 @@
    poster reads. The page mirrors the database's decision; the database refuses anyone who is not on the team (the steward flag). */
 import { h, get, post, msg, field, text, area, busy, toSignIn } from "/js/common.js";
 import { waitingCount, WORDS, KIND, REPORT_REASONS, categoryLabel, dateWords } from "/js/pure.js";
+import { pageForm } from "/js/page.js";
 
 const app = document.getElementById("app");
 let flash = null;
+let building = null;   /* 0014: { me, pg, id } while a person on the team builds a ministry's website */
 
 async function load() {
   const me = await get("/api/me");
   if (!me.ok || !me.data.signed_in) return toSignIn("/review");
   if (!me.data.steward) return app.replaceChildren(h("h1", {}, WORDS.stewardTitle), msg(WORDS.stewardOnly));
-  const q = await get("/api/steward/queue");
+  if (building) return renderBuild();
+  const [q, ms] = await Promise.all([get("/api/steward/queue"), get("/api/steward/ministries")]);
   if (!q.ok) return app.replaceChildren(h("h1", {}, WORDS.stewardTitle), msg(q.data.words || WORDS.tryAgain));
-  render(q.data);
+  render(q.data, ms.ok ? ms.data : [], me.data);
 }
 
-function render(q) {
+/* 0014: open the website form for one verified ministry */
+async function startBuild(me, mid, btn) {
+  await busy(btn, async () => {
+    const r = await get(`/api/steward/build/${mid}`);
+    if (!r.ok) { flash = { words: r.data.words || WORDS.tryAgain }; return load(); }
+    building = { me, pg: r.data, id: mid }; renderBuild(); scrollTo(0, 0);
+  });
+}
+function renderBuild() {
+  const { me, pg, id } = building;
+  const done = (words) => { building = null; flash = { words, ok: true }; load(); };
+  app.replaceChildren(h("h1", {}, WORDS.stewardTitle),
+    pageForm(me, pg, { team: { ministryId: id }, onDone: done, onCancel: () => { building = null; load(); } }));
+}
+/* the verified ministries, and where each one's website stands */
+function buildList(list, me) {
+  if (!list.length) return [h("div", { class: "card" }, h("p", {}, WORDS.teamBuildNone))];
+  return [h("div", { class: "card", "data-build-list": "" }, h("ul", { class: "build-list" }, list.map((m) => {
+    const st = !m.page ? WORDS.teamPageNone : m.page.has_live ? WORDS.teamPageLive : m.page.state === "waiting" ? WORDS.teamPageWaiting : WORDS.teamPageDraft;
+    return h("li", { "data-build": m.id },
+      h("span", { class: "grow" }, h("strong", {}, m.name), h("span", { class: "quiet" }, ` ${m.city}, ${m.state} · ${st}`)),
+      m.page && m.page.has_live ? h("a", { class: "btn ghost small", href: "/m/" + m.page.slug }, WORDS.teamBuildOpen) : null,
+      h("button", { class: "btn small", type: "button", "data-act": "build", on: { click: (ev) => startBuild(me, m.id, ev.currentTarget) } }, m.page ? WORDS.teamBuildEdit : WORDS.teamBuildStart));
+  })))];
+}
+
+function render(q, ministries = [], me = {}) {
   const parts = [h("h1", {}, WORDS.stewardTitle), h("p", { class: "lead" }, WORDS.stewardLead)];
   const waiting = q.ministries.length + q.posts.length + (q.pages || []).length + (q.reports || []).length;
   if (waiting) parts.push(h("p", { class: "count", "data-waiting": waiting }, waitingCount(waiting)));
@@ -25,6 +54,7 @@ function render(q) {
   if (q.ministries.length) parts.push(h("h2", {}, "Ministries"), ...q.ministries.map(ministryCard));
   if ((q.pages || []).length) parts.push(h("h2", {}, WORDS.stewardPages), ...q.pages.map(pageCard));
   if (q.posts.length) parts.push(h("h2", {}, "Posts"), ...q.posts.map(postCard));
+  parts.push(h("h2", { id: "build" }, WORDS.teamBuildHead), h("p", { class: "lead" }, WORDS.teamBuildLead), ...buildList(ministries, me));
   parts.push(h("h2", {}, WORDS.teamTitle), stewardsCard(q.stewards));
   parts.push(h("p", {}, h("a", { href: "/me" }, "Back to my ministry")));
   app.replaceChildren(...parts);

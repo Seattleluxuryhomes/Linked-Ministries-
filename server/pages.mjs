@@ -148,7 +148,7 @@ export function frontPage({ latest, base = "", notice = "", giving = { open: fal
 <h1 class="rise">Ministries helping ministries.</h1>
 <p class="lead rise">Linked Ministries is a place where a ministry says what it needs, or what it can give. Another ministry answers. A person at Linked Ministries reads every post before it goes up.</p>
 ${verse("gal_6_2","rise")}
-<p class="cta rise">${giving && giving.open ? `<a class="btn donate" href="/give">${e(DONATE)}</a> ` : ""}<a class="btn${giving && giving.open ? " ghost" : ""}" href="/board">See the board</a> <a class="btn ghost" href="/join">Join the network</a></p>
+<p class="cta rise">${giving && giving.open ? `<a class="btn donate" href="/give">${e(DONATE)}</a> ` : ""}<a class="btn${giving && giving.open ? " ghost" : ""}" href="/board">See the board</a> <a class="btn ghost" href="/join">Join the network</a> <a class="btn ghost" href="#website">Start your ministry's website</a></p>
 <ul class="chips rise" aria-label="What to know">
 <li>${ICO_FREE}<span>Free to use</span></li>
 <li>${ICO_PERSON}<span>Read by a person</span></li>
@@ -210,6 +210,7 @@ ${latest.length ? `<p class="note">${e("To answer a post, open the board.")}</p>
 </div></section>
 ${notice ? `<section class="band" id="contact"><div class="wrap wide"><div class="card cta-card"><div><h2>Contact</h2><p>Write to us. A person at Linked Ministries reads every message.</p></div><p class="row"><a class="btn ghost" href="mailto:${e(notice)}">${e(notice)}</a></p></div></div></section>` : ""}
 <section class="band${notice ? " alt" : ""}"><div class="wrap wide">
+<div class="card cta-card" id="website"><div><h2>Start your ministry's website</h2><p>Every verified ministry can have a free website at linkedm.org. It has your colors, your pictures, the Bible in your language and a donation button. Join the network first. Once a person at Linked Ministries verifies your ministry, start your website from My ministry. Or ask us, and we will build it with you.</p></div><p class="row"><a class="btn" href="/join">Start your ministry's website</a></p></div>
 <div class="card cta-card"><div><h2>Join the network</h2><p>It is free. Sign in with your email, tell us about your ministry, and post your first ask or give.</p></div><p class="row"><a class="btn" href="/join">Join the network</a><a class="btn ghost" href="/board">See the board</a></p></div>
 </div></section>`;
   return layout({ body, description: "Linked Ministries is a free network where ministries post what they need or what they can give, and other ministries answer.", nav: "", base, path: "/", notice, donate: !!(giving && giving.open) });
