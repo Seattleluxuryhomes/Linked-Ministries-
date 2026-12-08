@@ -19,6 +19,8 @@ import { toCsv, dollars } from "../lib/csv.mjs";
 import { noticeEmail } from "../lib/email.mjs";
 import { runEden, JOBS as EDEN_JOBS, FREEFORM as EDEN_FREEFORM } from "./eden.mjs";
 import { keyIsSet } from "./eden-engine.mjs";
+import { runAsk } from "./eden-ask.mjs";
+import { givingDoor } from "./site.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bad = (words, status = 400, code = "bad_request") => Object.assign(new Error(code), { status, words, code });
@@ -139,6 +141,20 @@ export function mount(app, { wrap, publicBase, env = process.env, now = () => Da
     const r = await one(req, "select lm.ministry_update($1,$2,$3,$4,$5,$6,$7,$8) as status", [f.name, f.city, f.state, f.about, f.website || null, f.contact_name, f.contact_email, f.country]);
     return { ok: true, status: r.status };
   });
+
+  /* ---- Eden answers a question, for anyone (founder, 2026-12-08). The rules are in server/eden-ask.mjs; this is the door, and the limits.
+     A visitor: EDEN_ASK_GUEST_DAY a day from one address (5), and EDEN_ASK_GUEST_TOTAL a day across every visitor (400), so the bill stays
+     bounded. A signed-in person: EDEN_ASK_DAY a day (40). Every question counts, answered or not. Nothing is kept: one log
+     line per call, the outcome and the token counts, never a word (a visitor has no name for an events row). ---- */
+  app.post("/api/eden/ask", wrap(async (req, res) => {
+    const who = req.user ? "u:" + req.user.id : null, addr = ip(req);
+    const gDay = Math.max(1, Number(env.EDEN_ASK_GUEST_DAY) || 5), gAll = Math.max(10, Number(env.EDEN_ASK_GUEST_TOTAL) || 400), uDay = Math.max(1, Number(env.EDEN_ASK_DAY) || 40);
+    const over = who ? await limited(`eden-ask:${who}`, uDay, DAY) : (await limited(`eden-ask-ip:${addr}`, gDay, DAY) || await limited("eden-ask-all", gAll, DAY));
+    if (over) throw bad(who ? "You have asked Eden a lot today. Try again tomorrow." : `Eden answers ${gDay} questions a day before you join. Joining is free.`, 429, "too_many");
+    const r = await runAsk({ body: req.body || {}, env, givingOpen: await givingDoor().catch(() => false) });
+    if (r.outcome) console.log(`eden-ask ${who ? "member" : "visitor"} outcome=${r.outcome} in=${r.inTokens || 0} out=${r.outTokens || 0}`);
+    res.set("cache-control", "no-store").status(r.status).json(r.body);
+  }));
 
   /* ---- Eden, the writing helper. The rules are in server/eden.mjs; this is the door. Nothing here saves or sends what Eden wrote. ---- */
   get("/api/eden/status", async () => ({ configured: keyIsSet(env), jobs: Object.keys(EDEN_JOBS) }));

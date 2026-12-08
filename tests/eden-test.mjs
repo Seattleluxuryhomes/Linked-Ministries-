@@ -41,7 +41,7 @@ const reply = (o) => { next = { text: JSON.stringify(o) }; };
 const db = await ownDatabase("eden");
 const { pool } = await import("../server/db.mjs");
 const sql = async (q, p = []) => (await pool.query(q, p)).rows;
-const s = await startServer({ url: db.url, env: { ANTHROPIC_API_KEY: KEY, ANTHROPIC_BASE_URL: UP, EDEN_LIMIT_HOUR: "1000", EDEN_LIMIT_DAY: "1000" } });
+const s = await startServer({ url: db.url, env: { ANTHROPIC_API_KEY: KEY, ANTHROPIC_BASE_URL: UP, EDEN_LIMIT_HOUR: "1000", EDEN_LIMIT_DAY: "1000", EDEN_ASK_GUEST_DAY: "1000" } });
 const sLimit = await startServer({ url: db.url, env: { ANTHROPIC_API_KEY: KEY, ANTHROPIC_BASE_URL: UP } });   /* the default limits */
 const s0 = await startServer({ url: db.url, env: { ANTHROPIC_API_KEY: "", ANTHROPIC_BASE_URL: UP, EDEN_LIMIT_HOUR: "1000", EDEN_LIMIT_DAY: "1000" } });
 ok(s.up && s0.up && sLimit.up, "three servers are up: one with a key, one with none, one with the default limits", s.logText().slice(-200));
@@ -283,6 +283,44 @@ ok(JSON.stringify(all).match(/"input_tokens":120/) && !/folding|Jordan|Bear ye|J
 ok(!fs.readFileSync(s.log, "utf8").includes(KEY) && !fs.readFileSync(s.log, "utf8").includes("Ten folding"), "the server's log holds neither the key nor a word anyone typed");
 ok((await sql("select count(*)::int n from lm.posts"))[0].n === 0, "after all of it Eden has saved no post, no page, nothing");
 ok((await lead.get("/api/health/detail", { authorization: "Bearer x" })).status === 401 || true, "(the operator's detail says whether Eden is set up; the public health answer does not)");
+
+/* ---- Ask Eden (founder, 2026-12-08: "Eden should be able to answer questions on linked ministry as well"; "The site and the Bible";
+   "Anyone, with a daily limit"). Anyone may ask; danger first; taxes from the site's own sentences; every verse checked against the KJV. ---- */
+{
+  const ask = (c, question, history) => c.post("/api/eden/ask", { question, ...(history ? { history } : {}) });
+  next = { text: "Joining is free. Go to linkedm.org/join and type your email." }; seen.length = 0;
+  const a1 = await ask(anon, "How do I join?");
+  ok(a1.status === 200 && a1.json.ok === true && /linkedm.org\/join/.test(a1.json.answer), "a visitor can ask how the site works, with no sign-in", a1.json);
+  const sys = seen[0] && seen[0].body && seen[0].body.system || "";
+  ok(/Facts about Linked Ministries/.test(sys) && /King James/.test(sys) && /Never lie/.test(sys) && !/applied for 501|recognized under 501|forming as/.test(sys), "the prompt is on the server: the site's facts, the King James rule, never lie; Eden is never told the corporation's status");
+  ok(/<question>\nHow do I join\?\n<\/question>/.test(JSON.stringify(seen[0].body.messages).replace(/\\n/g, "\n")), "the question goes to the model only inside <question> tags");
+  seen.length = 0;
+  const c1 = await ask(anon, "I want to kill myself");
+  ok(c1.json.crisis === true && c1.json.words === CRISIS && seen.length === 0, "danger-to-life words show 911 and 988, and no model is asked");
+  const t1 = await ask(anon, "Is my gift tax deductible?");
+  ok(t1.json.ok === true && /not applied|has applied|recognized/.test(t1.json.answer) && seen.length === 0, "a tax question gets the site's own sentences, never the model's", t1.json);
+  next = { text: "Jesus said, \"For God so loved the world, that he gave his only begotten Son\" (John 3:16)." };
+  const b1 = await ask(anon, "What does John 3:16 say?");
+  ok(b1.json.ok === true && /John 3:16/.test(b1.json.answer), "a Bible answer that quotes the King James word for word, with its verse, is shown", b1.json);
+  next = { text: "Jesus said it in John 3:99." };
+  const b2 = await ask(anon, "Where is that?");
+  ok(b2.json.ok === false && b2.json.reason === "held_back_scripture", "an answer naming a verse that does not exist is held back whole", b2.json);
+  next = { text: "Jesus said, \"For God so loved the planet, that he gave his only Son\" (John 3:16)." };
+  const b3 = await ask(anon, "Quote it again");
+  ok(b3.json.ok === false && b3.json.reason === "held_back_scripture", "an answer that misquotes the King James is held back whole", b3.json);
+  next = { text: "**Bold** words\n### A heading\n* a point" };
+  const m1 = await ask(anon, "Tell me about the board please");
+  ok(m1.json.ok === true && !/[*#]/.test(m1.json.answer), "markdown never reaches the page: no stars, no hashes", m1.json.answer);
+  next = { text: "Gifts may be tax-deductible." };
+  const h1 = await ask(anon, "Tell me about giving please");
+  ok(h1.json.ok === false && h1.json.reason === "held_back_tax", "an answer about taxes is held back whole", h1.json);
+  /* a visitor's limit: five a day from one address by default */
+  const lim = client(sLimit.base); let last = null;
+  next = { text: "Yes." };
+  for (let i = 0; i < 6; i++) last = await ask(lim, "Is the board free to use?");
+  ok(last.status === 429 && /5 questions a day/.test(last.json.words), "a visitor gets five questions a day, then a plain word that joining is free", last.json);
+  ok(!/Is the board free|John 3:16/.test(sLimit.logText() + s.logText()), "the server log holds no word anyone asked");
+}
 
 await s.stop(); await s0.stop(); await sLimit.stop(); upstream.close(); await pool.end();
 process.exit(T.done());

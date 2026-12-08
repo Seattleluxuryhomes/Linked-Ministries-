@@ -177,7 +177,7 @@
       "origin_path": "behavioral-health-app/server/api.mjs",
       "origin_sha256": "d181a933847ec6245881206eea307ad9c4a818e936ac05d2e14fc98ca7822c55",
       "local_path": "server/api.mjs",
-      "local_sha256": "a9860316eaf61d341b352a4228f885f28ef8b164e4c7391f98ebaeffa0fc1c3b",
+      "local_sha256": "874e73ef1dc339d39ecfadc1d808a4e936da93669dcc008ff5c4947779bcd796",
       "note": "Same pattern (asUser, functions decide, early friendly checks). The routes are this product's: ministries, team, posts, answers, stewards."
     },
     {
@@ -441,7 +441,7 @@
       "origin_path": "behavioral-health-app/CLAUDE.md",
       "origin_sha256": "3c403645fae7028168c5ee3e1201d85863a7ebbf30225d2007cef282ce16842e",
       "local_path": "CLAUDE.md",
-      "local_sha256": "15c437f8691a090b144e2ba2b53832b7b76d23917124aa864433341ec083bf7b",
+      "local_sha256": "f3f273389102f8d0dae874642e990a517402653af5d18f2bf6fb1da790e55081",
       "note": "Same form; this product's hard rules."
     },
     {

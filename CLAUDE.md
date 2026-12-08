@@ -33,7 +33,7 @@ Founder, 2026-10-18: "So if a ministry wants something or needs something we nee
    No style attribute: a theme is a class the stylesheet carries (`node tools/make-themes.mjs`).
 6. **Plain words**, grade 8 or under, on every public sentence. `lib/plainwords.mjs` reads them in `tests/plainwords-test.mjs`. The one
    named exception is the founder's own line about the nonprofit corporation, which carries a legal name.
-7. **No AI except Eden, the writing helper (below). No payment processor. No money category. No tracking.** The board moves no money between ministries and says so. Founder,
+7. **No AI except Eden (rule 15: the writing helper, and the questions it answers). No payment processor. No money category. No tracking.** The board moves no money between ministries and says so. Founder,
    2026-10-18 (D: "We are a safe and transparent place to donate money"): Linked Ministries itself takes gifts and makes grants, through a
    ledger built with the door closed (`migrations/0008_giving_ledger.sql`; the founder ruled this over the old "no payments" line, so the
    rule now reads: no processor and no card number is ever in this repository, and the Give button goes to a page that says no
@@ -79,7 +79,7 @@ Founder, 2026-10-18: "So if a ministry wants something or needs something we nee
 14. **Money is a record, and a person approves it.** Gifts, board votes and receipts are only ever added to; a mistake is a new row that
     points at the old one. A grant needs two different named people on the money team and the board's vote by name (a CHECK on the table, not a screen).
     No event holds a donor's name, an email, a note or a board member. The public reads sums of the rows, never a donor. The money team (the `treasurer` flag, page Donations at `/donations`, also `/money`; `/treasury` redirects to it) is the Linked Ministries team with one more flag. `tests/db-giving-test.mjs` holds each of these.
-15. **Eden is a writing helper and nothing more.** Founder, 2026-10-18: "needs to be a glowing orb on the side that can move around", and then, on
+15. **Eden is a writing helper, and answers questions (founder ruling, 2026-12-08, below); nothing more.** Founder, 2026-10-18: "needs to be a glowing orb on the side that can move around", and then, on
     whether it belongs on every page, "Let's try it". Eden is a glowing orange orb fixed to the side of **every page, public ones included**
     (it was the signed-in pages only: /me, the page form, /money). A person can drag it, it slides to the nearest edge, it wanders slowly on
     its own and holds still for a person, and it never moves for less motion (`public/js/eden.js`, `eden-place.js`, `eden-orb.js`, `orb.js`;
@@ -95,6 +95,19 @@ Founder, 2026-10-18: "So if a ministry wants something or needs something we nee
     stop the call and show 911 and 988. Nothing Eden writes is saved or sent until the person presses the form's own Save or Send, and
     every draft says "Eden wrote this; read it before you use it." Scripture is only ever an exact verse from `server/scripture.mjs` by
     its key. No legal, tax or medical advice. One event per call, with token counts and never a word. `tests/eden-test.mjs` holds each.
+    **Ask Eden (founder, 2026-12-08: "Eden should be able to answer questions on linked ministry as well"; asked what and who, answered "The
+    site and the Bible" and "Anyone, with a daily limit").** This changes the line above that a visitor's orb "makes no call": opening the
+    panel still calls nothing, but its first box is "Ask Eden", and pressing Ask sends `{ question, history }` (the last four turns) to
+    `/api/eden/ask`, which needs no sign-in. The rules live in `server/eden-ask.mjs`: danger-to-life words first (911 and 988, no model); a
+    question about status, taxes or deductions gets `statusLine` and `deductibleAnswer` from `server/words.mjs`, never the model (rule 13), and
+    Eden is never told the corporation's status; site questions are answered only from `facts()`, built from what is true today (whether
+    giving is open included), and otherwise "I don't know" and the page to read; Bible questions name chapter and verse and quote only the
+    King James Version, and the server checks every reference against `data/bible/en-kjv` and every quotation of six words or more against
+    the verses the answer names, holding back the whole answer on a miss; an answer that talks about taxes or 501(c)(3) is held back whole;
+    no markdown reaches the page. Never lie: "I don't know" over a guess, and Eden says it is not a person. Limits: a visitor
+    `EDEN_ASK_GUEST_DAY` a day from one address (5) and `EDEN_ASK_GUEST_TOTAL` across all visitors (400); a signed-in person `EDEN_ASK_DAY` (40).
+    A visitor has no name for an events row (rule 4), so each call is one server log line with the outcome and token counts, never a word.
+    The answer card has a Copy button. The writing helper above is unchanged. `tests/eden-test.mjs` holds each.
 16. **A new database function gets no grant until it needs one.** Postgres lets everyone run a new function: revoke it from public, anon and
     authenticated in the same migration, and grant only what a signed-in person needs (0004's blanket revoke covered only what existed then).
     Whatever reads a contact address, or erases a person, runs on the service connection alone.
