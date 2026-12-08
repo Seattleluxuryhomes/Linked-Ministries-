@@ -37,7 +37,7 @@ for (const kind of ["phone", "desk"]) {
   /* ---- a visitor: the panel is unchanged, and holds no stray word ---- */
   { const V = await open(browser, s.base, kind); const calls = edenRequests(V.page);
     await V.page.goto("/"); await V.page.waitForSelector("[data-eden-float]:not([hidden])"); await V.page.click("[data-eden-orb-button]"); await V.page.waitForSelector("[data-act=eden-join]");
-    ok((await V.page.locator("[data-eden-panel] textarea").count()) === 0 && calls.length === 0, `${kind}: a visitor still sees words only: no box, and no request to Eden`);
+    ok((await V.page.locator("[data-eden-panel] [data-eden-ask] textarea").count()) === 1 && (await V.page.locator("[data-eden-panel] [data-eden-free]").count()) === 0 && calls.length === 0, `${kind}: a visitor sees the question box (founder, 2026-12-08), never the writing box, and opening it sends nothing`);
     await stray(V.page, `${kind}: the public panel`); ok(V.errors.length === 0, `${kind}: zero page errors for a visitor`, V.errors); await V.close(); }
 
   /* ---- signed in, no form open: the free box ---- */
@@ -122,7 +122,7 @@ for (const kind of ["phone", "desk"]) {
   /* ---- no ministry: nothing to write for yet, said plainly ---- */
   const P = await open(browser, s.base, kind); await P.ctx.addCookies([asCookie(pat, s.base)]); const pc = edenRequests(P.page);
   await P.page.goto("/join"); await P.page.waitForSelector("[data-eden-float]:not([hidden])"); await P.page.click("[data-eden-orb-button]"); await P.page.waitForSelector("text=Start your ministry first");
-  ok((await P.page.locator("[data-eden-panel] textarea").count()) === 0 && pc.length === 0 && /call 911/.test(await P.page.locator("[data-eden-panel]").innerText()), `${kind}: signed in with no ministry, the panel says to start one, has no box, and calls nothing`);
+  ok((await P.page.locator("[data-eden-panel] [data-eden-free]").count()) === 0 && (await P.page.locator("[data-eden-panel] [data-eden-ask] textarea").count()) === 1 && pc.length === 0 && /call 911/.test(await P.page.locator("[data-eden-panel]").innerText()), `${kind}: signed in with no ministry, the panel has the question box, says to start a ministry, has no writing box, and calls nothing`);
   await stray(P.page, `${kind}: no ministry`); await P.close();
 
   /* ---- no key on the server ---- */

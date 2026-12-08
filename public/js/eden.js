@@ -59,6 +59,7 @@ function makeShell() {
 
   const S = { cfg: null, job: "", member: null, memberAsked: false, open: false, pos: null, edge: "right", placed: false, drag: null, idleSince: Date.now(), pointer: null, status: null, statusAsked: false, me: null, free: { words: "", data: null, note: "" },
     thinking: false, speaking: false, listening: false, speakTimer: 0, glideTimer: 0, snapTimer: 0, roamTimer: 0, anchorAt: 0, skipClick: false };
+  S.ask = { q: "", turns: [] };   /* the question box: kept for this page view only, in memory */
   const size = () => root.offsetWidth || orbSize(window.innerWidth);
   const vw = () => document.documentElement.clientWidth || window.innerWidth, vh = () => window.innerHeight;
   const calm = () => { S.idleSince = Date.now(); };
@@ -153,15 +154,51 @@ function makeShell() {
     if (!cfg) { buildMember(body); return; }
     buildWriter(cfg, body);
   }
-  /* before sign-in: who Eden is, what she never does, and the way in. Words only. */
+  /* before sign-in: a question box (founder, 2026-12-08: anyone may ask, with a daily limit), then who Eden is and the way in. Opening the
+     panel calls nothing; only pressing Ask sends the question. */
   function buildPublic(body) {
-    add(body, h("p", {}, WORDS.edenPublicWho), h("p", {}, WORDS.edenPublicMark), h("p", {}, WORDS.edenPublicNever), h("p", { class: "eden-note", "data-eden-crisis-line": "" }, CRISIS),
+    add(body, askBox(), h("p", {}, WORDS.edenPublicWho), h("p", {}, WORDS.edenPublicMark), h("p", {}, WORDS.edenPublicNever),
       h("p", { class: "row" }, h("a", { class: "btn small", href: "/join", "data-act": "eden-join" }, WORDS.edenJoin)));
+  }
+  /* ---- Ask Eden: about the site or the Bible. The page sends the question and the last few turns, and shows what comes back. The server
+     holds every rule: the crisis check, the limits, the facts, the King James check on every verse. ---- */
+  function askBox() {
+    const ta = area("question", S.ask.q, 1000); ta.setAttribute("placeholder", WORDS.edenAskPlaceholder);
+    ta.addEventListener("input", () => { S.ask.q = ta.value; });
+    ta.addEventListener("focus", () => { S.listening = true; show(); }); ta.addEventListener("blur", () => { S.listening = false; show(); });
+    const out = h("div", { class: "out", "aria-live": "polite" }), list = h("div", { class: "eden-qa", "aria-live": "polite" });
+    const go = h("button", { class: "btn small", type: "button", "data-act": "eden-ask" }, WORDS.edenAskButton);
+    const card = (text) => {
+      const note = h("span", { class: "eden-note" });
+      const copy = h("button", { class: "btn small ghost", type: "button", "data-act": "eden-ask-copy", on: { click: async () => {
+        try { await navigator.clipboard.writeText(text + "\n\n" + WORDS.edenAskSource); note.textContent = WORDS.edenCopiedShort; }
+        catch (e) { note.textContent = WORDS.edenSelect; } } } }, WORDS.edenCopy);
+      return h("div", { class: "eden-card", "data-eden-answer": "" }, h("p", { class: "eden-draft" }, text), h("p", { class: "row" }, copy, note));
+    };
+    const draw = () => {
+      list.replaceChildren(...S.ask.turns.map((t) => t.role === "you" ? h("p", { class: "eden-q" }, h("strong", {}, WORDS.edenYouAsked), " ", t.text) : card(t.text)));
+      if (S.ask.turns.length) try { list.lastChild.scrollIntoView({ block: "nearest" }); } catch (e) { /* the panel stays where it is */ }
+    };
+    go.addEventListener("click", async () => {
+      const q = ta.value.trim(); out.replaceChildren(); if (q.length < 3) return out.replaceChildren(msg(WORDS.edenAskEmpty));
+      S.thinking = true; show();
+      await busy(go, async () => {
+        const r = await post("/api/eden/ask", { question: q, history: S.ask.turns.slice(-4) });
+        S.thinking = false; show();
+        if (r.data && r.data.crisis) return out.replaceChildren(h("p", { class: "msg", "data-eden-crisis": "" }, r.data.words || CRISIS));
+        if (!r.ok || !r.data.ok) return out.replaceChildren(msg((r.data && r.data.words) || WORDS.tryAgain));
+        S.ask.turns.push({ role: "you", text: q }, { role: "eden", text: r.data.answer }); S.ask.q = ""; ta.value = ""; draw();
+        S.speaking = true; show(); clearTimeout(S.speakTimer); S.speakTimer = setTimeout(() => { S.speaking = false; show(); }, 3500);
+      });
+    });
+    draw();
+    return h("div", { class: "eden-ask", "data-eden-ask": "" }, list, field(WORDS.edenAskLabel, ta, WORDS.edenAskHelp), out, h("p", { class: "row" }, go),
+      h("p", { class: "eden-note", "data-eden-crisis-line": "" }, CRISIS));
   }
   /* signed in, with no form open: the free box. A person with no ministry and no seat on the money team has nothing Eden can write yet. */
   function buildMember(body) {
-    if (!canWrite()) { add(body, h("p", {}, WORDS.edenNeedMinistry), h("p", { class: "row" }, h("a", { class: "btn small", href: "/join" }, WORDS.edenStartMinistry)), h("p", { class: "eden-note", "data-eden-crisis-line": "" }, CRISIS)); return; }
-    add(body, freeBox());
+    if (!canWrite()) { add(body, askBox(), h("p", {}, WORDS.edenNeedMinistry), h("p", { class: "row" }, h("a", { class: "btn small", href: "/join" }, WORDS.edenStartMinistry)), h("p", { class: "eden-note", "data-eden-crisis-line": "" }, CRISIS)); return; }
+    add(body, askBox(), h("p", { class: "eden-sub" }, h("strong", {}, WORDS.edenWriteTitle)), freeBox());
   }
   const canWrite = () => !!(S.me && (S.me.ministry || S.me.treasurer));
   const KIND_WORDS = { ask: "edenAsAsk", give: "edenAsGive", grant_letter: "edenAsGrant", thank_you: "edenAsThanks" };
