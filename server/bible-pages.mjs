@@ -4,7 +4,7 @@
    name and licence. Our own words around them stay plain. A ministry that chose two languages gets a switch between them that keeps
    the reader's place. */
 import { layout, e } from "./pages.mjs";
-import { BOOKS, pageBibles, bookNames, book, chapter } from "./bible.mjs";
+import { BOOKS, pageBibles, bookNames, book, chapter, bibleName } from "./bible.mjs";
 
 const at = (slug) => "/m/" + slug + "/bible";
 /* the first language the ministry chose is the address with no ?t=; a second one carries ?t=<id> */
@@ -20,13 +20,14 @@ function frame({ page, preview, title, crumbs, body, bibles, current, switchHref
   const html = `<article class="mpage bible">
 <header class="mhero"><div class="wrap">
 ${preview ? `<p class="note">This is how your Bible will look. Only your ministry can see this until a person at Linked Ministries reads your page.</p>` : ""}<p class="eyebrow"><a href="/m/${e(page.slug)}">${e(page.name)}</a></p>
+<p class="bible-brand">${e(bibleName(c))}</p>
 <p class="crumbs">${crumbs}</p>
 ${langs}
 </div></header>
 <div class="wrap bible-body">${body}</div>
 </article>`;
-  return layout({ title: `${title} · ${page.name}`, body: html, base, path: switchHref, noindex: preview, notice, theme: c.theme || "gold",
-    description: `Read the Bible in ${bibles.map((t) => t.language).join(" and ")}, from ${page.name}.` });
+  return layout({ title: `${title} · ${bibleName(c)}`, body: html, base, path: switchHref, noindex: preview, notice, theme: c.theme || "gold",
+    description: `${bibleName(c)}: read the Bible in ${bibles.map((t) => t.language).join(" and ")}, from ${page.name}.` });
 }
 
 /** /m/<slug>/bible: the 66 books, in the chosen language */

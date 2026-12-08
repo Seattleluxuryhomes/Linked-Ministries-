@@ -85,6 +85,10 @@ The Bible's text is in `data/bible/`: `books.json` (the 66 books), `translations
 licence allows it: add it to `translations.json` with `ready: true`, then `node tools/import-bible.mjs <id> <source.json>`.
 After changing a theme's accent in `server/themes.mjs`, run `node tools/make-themes.mjs`.
 
+Migration 0013 (founder, 2026-12-08): the Bible is called "Disciples' Authority Bible" unless the ministry names it ("Your Bible's name" on
+the form), and a switch, "We walk with people through Disciples' Authority", puts a card on the page that links to disciplesauthority.org
+with the ministry's address (`?from=<slug>`). Nothing else moves between the two apps.
+
 ## Giving: the ledger, with the money door closed (migration 0008)
 
 Founder, 2026-10-18: "We are a safe and transparent place to donate money." The standard is proved by the record, not claimed. The board

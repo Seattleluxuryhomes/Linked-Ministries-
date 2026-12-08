@@ -176,6 +176,14 @@ ok(!/<script(?![^>]*src)/.test(built.me) && /<script type="module" src="\/js\/me
     ok(checkPage(html).length === 0, `page ${name}: nothing banned in our own words, no inline script, no style attribute, no other host`, checkPage(html));
     ok(html.includes(NONPROFIT_LINE) && html.includes("If someone is in danger, call 911."), `page ${name}: the nonprofit line and the emergency line are in the footer`);
   }
+  /* 0013: the Bible says Disciples' Authority unless the ministry names it; the Disciples' Authority card is a switch and a link */
+  ok(/<p class="bible-brand">Disciples&#39; Authority Bible<\/p>/.test(bh) && /<h2 id="m-bible">Disciples&#39; Authority Bible<\/h2>/.test(mp), "a Bible with no name of its own is called Disciples' Authority Bible, on its pages and on the ministry's page");
+  const named = { ...themed, live: { ...themed.live, bible_name: "Hope <Kitchen> Bible", da: true } };
+  ok(/<p class="bible-brand">Hope &lt;Kitchen&gt; Bible<\/p>/.test(bibleHomePage({ page: named })) && /<title>The Bible · Hope &lt;Kitchen&gt; Bible · Linked Ministries<\/title>/.test(bibleHomePage({ page: named })), "a ministry may give its Bible its own name, which is escaped");
+  const daOn = ministryPage({ page: named });
+  ok(/id="m-da">Disciples&#39; Authority</.test(daOn) && /href="https:\/\/www\.disciplesauthority\.org\/\?from=alpha-table-ministry"/.test(daOn) && /walks with people through Disciples&#39; Authority, a free 24-week program/.test(daOn), "with the switch on, the page shows the Disciples' Authority card and links to it with the ministry's address");
+  ok(!/id="m-da"/.test(mp), "with the switch off, there is no Disciples' Authority card");
+  ok(checkPage(daOn).length === 0, "the page with the Disciples' Authority card: nothing banned", checkPage(daOn));
   const evilB = bibleHomePage({ page: { ...themed, name: '<script>x</script>', slug: "alpha-table-ministry" } });
   ok(!/<script>x/.test(evilB) && /&lt;script&gt;x/.test(evilB), "the ministry's name on its Bible is escaped"); }
 

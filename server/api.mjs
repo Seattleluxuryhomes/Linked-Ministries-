@@ -77,7 +77,7 @@ function pageFields(b) {
   if (bible.length > 2) throw bad("Choose one or two Bible languages.", 422, "bible_too_many");
   if (bible.some((x) => !translation(x))) throw bad("Choose a Bible language from the list.", 422, "bible_not_known");
   const f = { name: str(b.name, 120), city: str(b.city, 80), state: str(b.state, 2).toUpperCase(), slug: str(b.slug, 60).toLowerCase(),
-    draft: { tagline: str(b.tagline, 140), about: str(b.about, 3000), meets, email: str(b.email, 254).toLowerCase(), phone: str(b.phone, 30), website: str(b.website, 200), give_url: str(b.give_url, 300), verse, theme, bible, photos } };
+    draft: { tagline: str(b.tagline, 140), about: str(b.about, 3000), meets, email: str(b.email, 254).toLowerCase(), phone: str(b.phone, 30), website: str(b.website, 200), give_url: str(b.give_url, 300), verse, theme, bible, photos, da: b.da === true, bible_name: str(b.bible_name, 40) } };
   if (f.name.length < 2) throw bad("Type your ministry's name.", 422, "name_needed");
   if (f.city.length < 2) throw bad("Type your city.", 422, "city_needed");
   if (!STATE_CODES.includes(f.state)) throw bad("Choose your state.", 422, "state_needed");

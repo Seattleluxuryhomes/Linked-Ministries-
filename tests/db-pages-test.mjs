@@ -128,6 +128,17 @@ await bad({ bible: ["en-kjv", "hi-irv", "ar-nav"] }, /bible_too_many/, "three Bi
 await bad({ bible: ["en-kjv", "en-kjv"] }, /bible_twice/, "the same Bible language twice is refused");
 await bad({ bible: ["Not a key!"] }, /bible_not_known/, "a Bible language is a key from the list, never typed words");
 await bad({ bible: "en-kjv" }, /bible_too_many/, "a Bible language list must be a list");
+/* 0013: the Disciples' Authority card and the Bible's own name */
+await bad({ da: "yes" }, /da_not_readable/, "the Disciples' Authority switch is on or off, never words");
+await bad({ bible_name: "x".repeat(41) }, /bible_name_not_readable/, "a Bible name over 40 letters is refused");
+await bad({ bible_name: "Two\nlines" }, /bible_name_not_readable/, "and one with a line break");
+{ await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ da: true, bible_name: "  Alpha Table Bible  " }));
+  const d = (await q(a1, "select lm.page_mine() as p"))[0].p.draft;
+  ok(d.da === true && d.bible_name === "Alpha Table Bible", "the switch and the Bible's name are kept, trimmed", d);
+  await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ da: false, bible_name: "" }));
+  const d2 = (await q(a1, "select lm.page_mine() as p"))[0].p.draft;
+  ok(!("da" in d2) && !("bible_name" in d2), "turned off and emptied, neither is kept (the Bible keeps its default name)", d2); }
+for (const fn of ["page_clean(uuid,jsonb)", "page_clean_0012(uuid,jsonb)"]) ok((await admin(`select has_function_privilege('authenticated', 'lm.${fn}', 'execute') as x`))[0].x === false, `a signed-in person cannot run lm.${fn} (0013)`);
 { const r = await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ theme: "forest", bible: ["hi-irv", "en-kjv"] }));
   const d = (await q(a1, "select lm.page_mine() as p"))[0].p.draft;
   ok(r.state === "draft" && d.theme === "forest" && JSON.stringify(d.bible) === '["hi-irv","en-kjv"]', "a theme and two Bible languages are kept, in the order chosen", d); }

@@ -9,7 +9,7 @@ import { NONPROFIT_LINE, FLAGS, statusLine, deductibleAnswer, FOUNDER } from "./
 import { BOARD } from "./board-members.mjs";
 import { TERMS, PRIVACY, DRAFT_LINE, LAST_CHANGED } from "./legal.mjs";
 import { themeOf } from "./themes.mjs";
-import { pageBibles } from "./bible.mjs";
+import { pageBibles, bibleName } from "./bible.mjs";
 
 const AMP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const e = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => AMP[c]);
@@ -311,9 +311,11 @@ export function ministryPage({ page, base = "", notice = "", giving = { open: fa
   const gallery = more.length ? `<section class="mgallery" aria-labelledby="m-pics"><h2 id="m-pics">More pictures</h2><div class="mgallery-grid">${more.map((ph) => pic(ph, "mphoto small")).join("")}</div></section>` : "";
   /* 0012: every page carries the Bible, in the languages the ministry chose (King James Version when it chose none) */
   const bibles = pageBibles(c.bible), bibleHref = "/m/" + page.slug + "/bible";
-  const bibleCard = bibles.length ? `<section class="card mcard" aria-labelledby="m-bible"><h2 id="m-bible">Read the Bible</h2><p>${bibles.map((t) => `<span lang="${e(t.lang)}" dir="${e(t.dir)}">${e(t.native)}</span>`).join(" and ")}. All 66 books, free to read.</p><p><a class="btn" href="${e(bibleHref)}">Open the Bible</a></p></section>` : "";
+  const bibleCard = bibles.length ? `<section class="card mcard" aria-labelledby="m-bible"><h2 id="m-bible">${e(bibleName(c))}</h2><p>${bibles.map((t) => `<span lang="${e(t.lang)}" dir="${e(t.dir)}">${e(t.native)}</span>`).join(" and ")}. All 66 books, free to read.</p><p><a class="btn" href="${e(bibleHref)}">Open the Bible</a></p></section>` : "";
   const meets = (c.meets || []).length ? `<section class="card mcard" aria-labelledby="m-meet"><h2 id="m-meet">When and where we meet</h2><ul class="meets">${c.meets.map((r) => `<li><strong>${e(r.day)}</strong><span class="when-at">${e(r.time)}</span><span class="where-at">${e(r.place)}</span></li>`).join("")}</ul></section>` : "";
   const reach = [c.email ? `<dt>Email</dt><dd><a href="mailto:${e(c.email)}">${e(c.email)}</a></dd>` : "", c.phone ? `<dt>Phone</dt><dd><a href="${e(telHref(c.phone))}">${e(c.phone)}</a></dd>` : "", c.website ? `<dt>Website</dt><dd><a href="${e(c.website)}" rel="noopener nofollow">${e(c.website.replace(/^https?:\/\//, ""))}</a></dd>` : ""].join("");
+  /* 0013: a ministry that walks with people through Disciples' Authority says so, with a link; nothing moves between the two apps */
+  const daCard = c.da ? `<section class="card mcard" aria-labelledby="m-da"><h2 id="m-da">${e(PRODUCT.da.name)}</h2><p>${e(name)} walks with people through ${e(PRODUCT.da.name)}, a free 24-week program of discipleship and recovery.</p><p><a class="btn ghost" href="${e(PRODUCT.da.url)}/?from=${encodeURIComponent(page.slug)}" rel="noopener">Learn about ${e(PRODUCT.da.name)}</a></p></section>` : "";
   const reachCard = reach ? `<section class="card mcard" aria-labelledby="m-reach"><h2 id="m-reach">How to reach us</h2><dl class="kv">${reach}</dl></section>` : "";
   /* founder, 2026-11-12 ("make it easy for a ministry to start taking donations as quickly as possible"): a ministry's own button shows
      as soon as a person on the team has read its page with the link. It no longer waits for Linked Ministries' own giving door: the gift
@@ -333,7 +335,7 @@ ${preview ? read : ""}<p class="eyebrow">A ministry on Linked Ministries</p>
 <div class="wrap wide mgrid">
 ${photos ? `<div class="mphotos${lead.length === 1 ? " one" : ""}">${photos}</div>` : ""}
 <div class="mmain"><section class="card mcard" aria-labelledby="m-about"><h2 id="m-about">About us</h2><p class="words">${e(c.about)}</p></section></div>
-<div class="mside">${meets}${bibleCard}${reachCard}${giveCard}</div>
+<div class="mside">${meets}${bibleCard}${daCard}${reachCard}${giveCard}</div>
 ${gallery ? `<div class="mfull">${gallery}</div>` : ""}
 <div class="mfull">${c.verse ? verse(c.verse) : ""}</div>
 <div class="mfull">${preview ? "" : read}

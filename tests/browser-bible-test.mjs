@@ -47,6 +47,9 @@ for (const kind of ["phone", "desk"]) {
   ok(await L.page.locator("[data-themes] input[value=forest]").isChecked(), `${kind}: tapping a colour chooses it`);
   ok((await L.page.locator("select[name=bible_first] option").count()) >= 6, `${kind}: the form offers the Bible in six languages or more`);
   await L.page.selectOption("select[name=bible_first]", "hi-irv"); await L.page.selectOption("select[name=bible_second]", "en-kjv");
+  ok((await L.page.getAttribute("input[name=bible_name]", "placeholder")) === "Disciples' Authority Bible", `${kind}: the Bible's name box shows the default name, Disciples' Authority Bible`);
+  await L.page.fill("input[name=bible_name]", "Hope Kitchen Bible");
+  await L.page.click("label.check[for=page-da]"); ok(await L.page.isChecked("#page-da"), `${kind}: tapping the Disciples' Authority row turns it on`);
   await L.page.fill("input[name=tagline]", "A hot supper every Tuesday for anyone who comes");
   await L.page.fill("textarea[name=about]", "We cook a hot supper every Tuesday at six. Everyone is welcome, and no one is asked who they are.");
   for (let i = 0; i < 3; i++) { await L.page.setInputFiles("#page-photo-file", photoFile); await L.page.waitForFunction((n) => document.querySelectorAll("[data-photos] img").length === n, i + 1); }
@@ -56,6 +59,7 @@ for (const kind of ["phone", "desk"]) {
   await L.page.click("[data-act=page-send]");
   await L.page.waitForSelector("text=Sent. It is waiting for a person at Linked Ministries to read it.");
   const back = (await lead.get("/api/page")).json.draft;
+  ok(back.da === true && back.bible_name === "Hope Kitchen Bible", `${kind}: the server kept the Disciples' Authority switch and the Bible's own name`, back);
   ok(back.theme === "forest" && JSON.stringify(back.bible) === '["hi-irv","en-kjv"]' && back.photos.length === 3, `${kind}: the server kept the colour, the two languages in order, and the three pictures`, back);
   /* the preview: the ministry's own people see the Bible in the draft's language before it is public */
   await L.page.goto(`/m/${SLUG}/bible`); ok(/This is how your Bible will look/.test(await L.page.locator("main").innerText()) && (await L.page.locator(".bible-books[lang=hi]").count()) === 2, `${kind}: the lead sees a private preview of the Bible, in Hindi`);
@@ -68,11 +72,13 @@ for (const kind of ["phone", "desk"]) {
   await V.page.goto(`/m/${SLUG}`);
   ok(await V.page.evaluate(() => document.body.classList.contains("themed") && document.body.classList.contains("theme-forest")), `${kind}: the page wears the colour the ministry chose`);
   ok((await V.page.locator(".mgallery .mphoto").count()) === 1 && (await V.page.locator(".mphotos .mphoto").count()) === 2, `${kind}: two pictures lead the page and the third is in the gallery`);
-  ok(/हिन्दी and English/.test(await V.page.locator("#m-bible").locator("..").innerText()), `${kind}: the Bible card names both languages`);
+  ok(/हिन्दी and English/.test(await V.page.locator("#m-bible").locator("..").innerText()) && (await V.page.locator("#m-bible").innerText()) === "Hope Kitchen Bible", `${kind}: the Bible card carries the ministry's own name for its Bible and names both languages`);
+  ok((await V.page.locator("#m-da").count()) === 1 && /disciplesauthority\.org\/\?from=hope-/.test(await V.page.locator("#m-da ~ p a").getAttribute("href")), `${kind}: the Disciples' Authority card is on the page, linking with the ministry's address`);
   await calm(V.page, `${kind}: the themed page`); await big(V.page, `${kind}: the themed page`); await light(V.page, `${kind}: the themed page`);
   await snap(V.page, `bible-page-forest-${px}`);
   await V.page.click("#m-bible ~ p a.btn");
   await V.page.waitForURL(`**/m/${SLUG}/bible`);
+  ok((await V.page.locator(".bible-brand").innerText()).trim() === "Hope Kitchen Bible", `${kind}: the Bible's pages carry its own name`);
   ok((await V.page.locator(".bible-books a").first().innerText()).trim() === "उत्पत्ति" && (await V.page.locator(".bible-books a").count()) === 66, `${kind}: the Bible opens in Hindi, all 66 books, Genesis first`);
   await calm(V.page, `${kind}: the books`); await big(V.page, `${kind}: the books`); await light(V.page, `${kind}: the books`);
   await snap(V.page, `bible-books-${px}`);

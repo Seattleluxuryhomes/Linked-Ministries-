@@ -141,6 +141,7 @@ ok((await anon.get("/m/alpha-table-ministry")).status === 200 && /Alpha Table Ch
   const t1 = await alex.post("/api/page", { ...form, theme: "neon" }); ok(t1.status === 422 && t1.json.error === "theme_not_known", "an unknown theme is refused in words", t1.json);
   const b1 = await alex.post("/api/page", { ...form, bible: ["ur-ugv"] }); ok(b1.status === 422 && b1.json.error === "bible_not_known", "a Bible this server does not carry is refused, even when it is well formed", b1.json);
   const b2 = await alex.post("/api/page", { ...form, bible: ["en-kjv", "hi-irv", "ar-nav"] }); ok(b2.status === 422 && b2.json.error === "bible_too_many", "three Bible languages are refused", b2.json);
+  ok(/Disciples&#39; Authority Bible|Disciples' Authority Bible/.test((await anon.get("/m/alpha-table-ministry/bible")).text), "a Bible with no name of its own is called Disciples' Authority Bible (founder, 2026-12-08)");
   const home = await anon.get("/m/alpha-table-ministry/bible"), ch = await anon.get("/m/alpha-table-ministry/bible/john/3");
   ok(home.status === 200 && /Old Testament/.test(home.text) && ch.status === 200 && /For God so loved the world/.test(ch.text), "a public page's Bible is open to anyone, in the King James Version when none was chosen");
   ok((await anon.get("/m/alpha-table-ministry/bible/john/99")).status === 404 && (await anon.get("/m/no-such-page/bible")).status === 404, "a chapter that does not exist, or a page that is not public, is not found"); }

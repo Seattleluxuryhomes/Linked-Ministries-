@@ -88,6 +88,9 @@ export function pageForm(me, pg, { onDone, onCancel }) {
   const bibleOpts = bibles.map((b) => [b.id, `${b.native} · ${b.language} · ${b.name}`]);
   const bibleFirst = select("bible_first", bibleOpts, chosen[0] || (bibles[0] && bibles[0].id) || "");
   const bibleSecond = select("bible_second", bibleOpts, chosen[1] || "", WORDS.pageBibleNone);
+  /* 0013: the Bible's own name (empty keeps "Disciples' Authority Bible"), and the Disciples' Authority card */
+  const bibleNameBox = text("bible_name", d.bible_name || "", { max: 40, placeholder: "Disciples' Authority Bible" });
+  const daBox = h("input", { type: "checkbox", name: "da", id: "page-da", checked: !!d.da });
   const form = h("form", { class: "card formcard", novalidate: true, "data-page-form": "" },
     h("h3", {}, WORDS.pageTitle),
     h("p", { class: "note" }, WORDS.pageNameNote),
@@ -109,6 +112,9 @@ export function pageForm(me, pg, { onDone, onCancel }) {
     h("h4", {}, WORDS.pageLook), h("p", { class: "help" }, WORDS.pageLookHelp), look,
     h("h4", {}, WORDS.pageBible), h("p", { class: "help" }, WORDS.pageBibleHelp),
     h("div", { class: "formgrid" }, field(WORDS.pageBibleFirst, bibleFirst), field(WORDS.pageBibleSecond, bibleSecond)),
+    field(WORDS.pageBibleName, bibleNameBox, WORDS.pageBibleNameHelp, "full"),
+    h("h4", {}, WORDS.pageDa),
+    h("label", { class: "check", for: "page-da" }, daBox, h("span", { class: "tick", "aria-hidden": "true" }), h("span", {}, WORDS.pageDaLabel)), h("p", { class: "help" }, WORDS.pageDaHelp),
     h("h4", {}, WORDS.pagePhotos), h("p", { class: "help" }, WORDS.pagePhotosHelp), photoBox,
     h("div", { class: "field" }, h("label", { for: "page-photo-file" }, WORDS.pagePhotoAdd), file),
     h("div", { class: "formgrid" }, field(WORDS.pageVerse, verseSel), field(WORDS.pageAddress, slug, slugLocked ? WORDS.pageAddressLocked : WORDS.pageAddressHelp)),
@@ -127,7 +133,7 @@ export function pageForm(me, pg, { onDone, onCancel }) {
       const v = values(form);
       const body = { name: v.name, city: v.city, state: v.state, slug: slugLocked ? undefined : v.slug, tagline: v.tagline, about: v.about, email: v.email, phone: v.phone, website: v.website,
         give_url: v.give_url, verse: v.verse, theme: (form.querySelector("input[name=theme]:checked") || {}).value || "",
-        bible: [v.bible_first, v.bible_second].filter((x, i, a) => x && a.indexOf(x) === i), meets: [...meetBox.querySelectorAll("[data-meet]")].map((r) => r.read()), photos: readPhotos(), submit };
+        bible: [v.bible_first, v.bible_second].filter((x, i, a) => x && a.indexOf(x) === i), bible_name: v.bible_name, da: daBox.checked, meets: [...meetBox.querySelectorAll("[data-meet]")].map((r) => r.read()), photos: readPhotos(), submit };
       const r = await post("/api/page", body);
       if (!r.ok) return out.replaceChildren(msg(r.data.words || WORDS.tryAgain));
       onDone(r.data.state === "approved" ? WORDS.pageNoChange : submit ? WORDS.pageSent : WORDS.pageSaved);

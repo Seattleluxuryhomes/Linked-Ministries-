@@ -118,6 +118,20 @@ none). The rules:
   `<blockquote class="scripture">` (the Bible has a Red Sea and a man "not slack"). Each translation's credit line is the plain-words test's
   third named exception.
 
+## Disciples' Authority on a ministry's page, and the Bible's name (migration 0013)
+
+Founder, 2026-12-08: "It needs to be easy to combine it with Disciples' Authority and allow a ministry to rebrand the Bible app." Asked how,
+answered "a switch on the page", and on the Bible: "it should say Disciples' Authority, but having the option to rebrand the website is up
+to the ministry that's applying."
+
+- **A switch, never a data link.** The page form's "We walk with people through Disciples' Authority" turns on a card on the ministry's
+  page that links to disciplesauthority.org with `?from=<slug>`. No member, answer or spiritual data moves between the two apps (Disciples'
+  Authority's own Data Constitution is untouched). Disciples' Authority does not read `from` yet; counting who sent a person there is that
+  app's own change, under its canon.
+- **The Bible says Disciples' Authority.** A ministry's Bible is called "Disciples' Authority Bible" (`BIBLE_NAME_DEFAULT`,
+  `server/bible.mjs`) on its pages and its card, unless the ministry gives it a name of its own (1 to 40 letters). The rest of the site is the
+  ministry's through its theme and pictures.
+
 ## Installable app
 
 The site installs to a phone (founder, 2026-10-18: "Make sure the app is downloadable to a phone"). The pattern is Cross Universal's D-290,

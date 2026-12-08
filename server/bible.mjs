@@ -16,6 +16,9 @@ export const TRANSLATIONS = JSON.parse(fs.readFileSync(path.join(DIR, "translati
   .filter((t) => t.ready && fs.existsSync(path.join(DIR, t.id + ".json.gz")));
 const BY_ID = new Map(TRANSLATIONS.map((t) => [t.id, t]));
 export const BIBLE_DEFAULT = "en-kjv";
+/* founder, 2026-12-08: the Bible "should say Disciples' Authority", and a ministry may give it a name of its own (migration 0013) */
+export const BIBLE_NAME_DEFAULT = "Disciples' Authority Bible";
+export const bibleName = (live) => String((live && live.bible_name) || "").trim() || BIBLE_NAME_DEFAULT;
 
 /** a translation's catalog entry, or null */
 export const translation = (id) => BY_ID.get(String(id || "")) || null;
