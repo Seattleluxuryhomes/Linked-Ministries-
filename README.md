@@ -86,7 +86,7 @@ licence allows it: add it to `translations.json` with `ready: true`, then `node 
 After changing a theme's accent in `server/themes.mjs`, run `node tools/make-themes.mjs`.
 
 Migration 0014 (founder, 2026-12-08): a person on the Linked Ministries team builds a verified ministry's website from Review, "Build a
-ministry's website", with the same form, then "Save as a draft" or "Save and publish". Routes: `GET /api/steward/ministries`,
+ministry's website", with the same form, then "Save as a draft" or "Save and make it public". Routes: `GET /api/steward/ministries`,
 `GET|POST /api/steward/build/<ministry id>`, `POST /api/steward/build/<ministry id>/photos`. The ministry can still start or change its own
 from My ministry ("Start your ministry's website").
 

@@ -48,7 +48,7 @@ function meetRow(r = {}) {
 /** the form. `pg` is GET /api/page; onDone(words) is called after the server took it. */
 export function pageForm(me, pg, { onDone, onCancel, team = null }) {
   /* team: { ministryId } when a person at Linked Ministries builds a verified ministry's website for it (0014). The same form and the
-     same rules; the ministry's name and city stay its own, and "Save and publish" makes the page public at once. */
+     same rules; the ministry's name and city stay its own, and "Save and make it public" makes the page public at once. */
   const d = pg.draft || {}, m = pg.ministry || me.ministry;
   const base = team ? `/api/steward/build/${team.ministryId}` : "/api/page";
   const photos = (d.photos || []).map((p) => ({ id: p.id, alt: p.alt || "" }));
@@ -124,7 +124,7 @@ export function pageForm(me, pg, { onDone, onCancel, team = null }) {
     out,
     h("p", { class: "row" },
       h("button", { class: "btn ghost", type: "button", "data-act": "page-save" }, WORDS.pageSave),
-      h("button", { class: "btn", type: "submit", "data-act": "page-send" }, team ? WORDS.teamPublish : WORDS.pageSend),
+      h("button", { class: "btn", type: "submit", "data-act": "page-send" }, team ? WORDS.teamMakePublic : WORDS.pageSend),
       h("button", { class: "link", type: "button", on: { click: onCancel } }, "Cancel")));
   /* Eden: the one line and the about words, from a few words. They go into the form only when the person presses "Use these words"; a verse is only ever one from the list. */
   const eden = edenPanel({ job: "page_words", withVerse: true, getFields: () => { const v = values(form); return { name: v.name, city: v.city, state: v.state, tagline: v.tagline, about: v.about }; },
@@ -141,7 +141,7 @@ export function pageForm(me, pg, { onDone, onCancel, team = null }) {
       if (team) { delete body.submit; body.publish = submit; }
       const r = await post(base, body);
       if (!r.ok) return out.replaceChildren(msg(r.data.words || WORDS.tryAgain));
-      if (team) return onDone(submit ? `${WORDS.teamPublished} linkedm.org/m/${r.data.slug}` : WORDS.teamSaved, r.data);
+      if (team) return onDone(submit ? `${WORDS.teamNowPublic} linkedm.org/m/${r.data.slug}` : WORDS.teamSaved, r.data);
       onDone(r.data.state === "approved" ? WORDS.pageNoChange : submit ? WORDS.pageSent : WORDS.pageSaved);
     });
   };

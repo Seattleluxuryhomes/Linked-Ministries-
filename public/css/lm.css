@@ -122,6 +122,7 @@ main:focus{outline:none}
 .cta-card{display:grid;gap:12px;align-items:center;border-top:4px solid var(--gold)}
 @media (min-width:800px){.cta-card{grid-template-columns:1fr auto;gap:32px;padding:28px 32px}.cta-card p{margin:0}}
 .cta-card h2{margin-bottom:.3em}
+.cta-card .cta-words{max-width:36em}
 
 /* cards and rows */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:0 0 var(--gap);box-shadow:var(--shadow)}

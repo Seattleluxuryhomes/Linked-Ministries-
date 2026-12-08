@@ -137,7 +137,7 @@ to the ministry that's applying."
 Founder, 2026-12-08: "They have to be verified first but we should be able to build their website based on this template." Asked who builds it,
 answered "Both". A ministry starts its own from My ministry ("Start your ministry's website"); a person on the team builds one for any verified
 ministry from Review ("Build a ministry's website": the same form, `pageForm` with `team`). `lm.page_save_for` refuses anyone not on the team
-and any ministry not verified, runs the same `lm.page_clean`, never changes the ministry's name or city, and "Save and publish" makes the page
+and any ministry not verified, runs the same `lm.page_clean`, never changes the ministry's name or city, and "Save and make it public" makes the page
 public at once as an approval with the team member's name (`live_by`, and a `page.approved` event marked `built_by_team`). The lead can change
 it later from My ministry; that change waits for review as before. A person on the team can see any picture. The front page has a "Start your
 ministry's website" card that explains the steps.

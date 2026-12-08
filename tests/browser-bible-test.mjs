@@ -149,8 +149,8 @@ for (const kind of ["phone", "desk"]) {
   await calm(R.page, `${kind}: the team's form`); await big(R.page, `${kind}: the team's form`);
   await snap(R.page, `team-build-form-${px}`);
   await R.page.click("[data-act=page-send]");
-  await R.page.waitForSelector(`text=Published. It is live at linkedm.org/m/cedar-${tag}-mission`);
-  ok(/Live/.test(await R.page.locator(`[data-build="${mid}"]`).innerText()), `${kind}: after Save and publish, Review shows the website as live`);
+  await R.page.waitForSelector(`text=It is public now, at linkedm.org/m/cedar-${tag}-mission`);
+  ok(/Live/.test(await R.page.locator(`[data-build="${mid}"]`).innerText()), `${kind}: after Save and make it public, Review shows the website as live`);
   ok(R.errors.length === 0, `${kind}: zero page errors on Review`, R.errors.slice(0, 3)); await R.close();
   const V = await open(browser, s.base, kind); await V.page.goto(`/m/cedar-${tag}-mission`);
   ok(await V.page.evaluate(() => document.body.classList.contains("theme-ocean")) && (await V.page.locator(".mphoto img").count()) === 1 && /Groceries every Friday/.test(await V.page.locator("main").innerText()), `${kind}: anyone can open the website the team built, in its colour, with its picture`);

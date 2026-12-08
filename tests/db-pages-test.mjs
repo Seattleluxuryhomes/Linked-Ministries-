@@ -205,7 +205,7 @@ for (const fn of ["page_slug_for(text)", "page_clean(uuid,jsonb)", "pages_guard(
   ok((await q(c1, "select lm.page_mine() as p"))[0].p.draft.theme === "teal", "the ministry's own lead sees the draft the team built, on My ministry");
   const pub = (await q(st, "select lm.page_save_for($1, '', $2::jsonb, true) as r", [mC, JSON.stringify(draft({ theme: "teal", photos: [{ id: ph, alt: "The front door" }] }))]))[0].r;
   const live = (await anon("select lm.page_public('cedar-street-mission') as p"))[0].p;
-  ok(pub.public === true && live && live.live.theme === "teal" && (await anon("select is_public from lm.photo_get($1)", [ph]))[0].is_public === true, "Save and publish makes it public at once, with its picture");
+  ok(pub.public === true && live && live.live.theme === "teal" && (await anon("select is_public from lm.photo_get($1)", [ph]))[0].is_public === true, "Save and make it public makes it public at once, with its picture");
   ok((await admin("select live_by from lm.pages where ministry_id = $1", [mC]))[0].live_by === st, "the page records which person at Linked Ministries made it public");
   ok((await admin("select count(*)::int n from lm.events where kind = 'page.approved' and actor_label = 'Sam Steward' and payload->>'built_by_team' = 'true'"))[0].n >= 1, "and the record says the team built it, with the team member's name");
   ok((await q(c1, "select name, city from lm.ministries where id = $1", [mC]))[0].name === "Cedar Street Mission", "the team never changed the ministry's name or city");
