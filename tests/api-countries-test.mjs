@@ -53,7 +53,7 @@ ok((await sql("select state from lm.posts where id = $1", [ask.id]))[0].state ==
 const dir = await anon.get("/ministries");
 ok(dir.status === 200 && /Nigeria/.test(dir.text) && /Lagos Hope Fellowship/.test(dir.text) && /Lagos, Nigeria/.test(dir.text) && /Roofing sheets for three homes/.test(dir.text) && /href="\/m\/lagos-hope-fellowship"/.test(dir.text), "/ministries lists it under Nigeria, with its place, its page and what it needs now");
 ok(/United States/.test(dir.text) && /Alpha Table Ministry/.test(dir.text), "and the US ministry under the United States");
-ok(!/give\.lagos\.example/.test(dir.text), "a ministry's donation link is not shown while the giving door is closed");
+ok(/give\.lagos\.example/.test(dir.text) && !/href="\/give"/.test(dir.text), "a ministry's own donation link shows while Linked Ministries' giving door is closed (founder, 2026-11-12); Linked Ministries' own Make a donation link does not");
 { const v = checkPage(dir.text); ok(!v.length, "/ministries passes the page rules (no banned words, the two lines, light only)", v); }
 { const only = await anon.get("/ministries?country=NG"); ok(/Lagos Hope/.test(only.text) && !/Alpha Table Ministry<\/a><\/h3>/.test(only.text), "the list can show one country"); }
 { const none = await anon.get("/ministries?country=PK"); ok(/No ministries in Pakistan yet/.test(none.text) && /Join the network/.test(none.text), "a country with none says so and offers the way in"); }

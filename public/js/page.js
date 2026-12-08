@@ -46,8 +46,11 @@ function meetRow(r = {}) {
 }
 
 /** the form. `pg` is GET /api/page; onDone(words) is called after the server took it. */
-export function pageForm(me, pg, { onDone, onCancel }) {
+export function pageForm(me, pg, { onDone, onCancel, team = null }) {
+  /* team: { ministryId } when a person at Linked Ministries builds a verified ministry's website for it (0014). The same form and the
+     same rules; the ministry's name and city stay its own, and "Save and make it public" makes the page public at once. */
   const d = pg.draft || {}, m = pg.ministry || me.ministry;
+  const base = team ? `/api/steward/build/${team.ministryId}` : "/api/page";
   const photos = (d.photos || []).map((p) => ({ id: p.id, alt: p.alt || "" }));
   const photoBox = h("div", { class: "photos", "data-photos": "" });
   const out = h("div", { class: "out" });
@@ -62,9 +65,9 @@ export function pageForm(me, pg, { onDone, onCancel }) {
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0]; if (!f) return;
     out.replaceChildren();
-    if (photos.length >= PAGE_LIMITS.photos) { out.replaceChildren(msg("A page holds two pictures. Remove one first.")); file.value = ""; return; }
+    if (photos.length >= PAGE_LIMITS.photos) { out.replaceChildren(msg(WORDS.pagePhotosFull)); file.value = ""; return; }
     if (f.size > PAGE_LIMITS.photoBytes) { out.replaceChildren(msg("That picture is bigger than 1.5 MB. Choose a smaller one.")); file.value = ""; return; }
-    const r = await upload("/api/page/photos", f);
+    const r = await upload(base + "/photos", f);
     file.value = "";
     if (!r.ok) return out.replaceChildren(msg(r.data.words || WORDS.tryAgain));
     photos.splice(0, photos.length, ...readPhotos(), { id: r.data.id, alt: "" }); drawPhotos();
@@ -78,6 +81,19 @@ export function pageForm(me, pg, { onDone, onCancel }) {
   const slug = text("slug", pg.slug || pg.suggested_slug || "", { max: 60 });
   if (slugLocked) slug.disabled = true;
   const verseSel = select("verse", (pg.verses || []).map((v) => [v.key, `${v.ref}: ${v.text.slice(0, 48)}...`]), d.verse || "", WORDS.pageVerseNone);
+  /* 0012: the page's colour, one of twelve, shown as a ring of that colour (a class the stylesheet knows: no style attribute) */
+  const theme = d.theme || "gold";
+  const look = h("fieldset", { class: "themes", "data-themes": "" }, h("legend", { class: "sr" }, WORDS.pageLook),
+    (pg.themes || []).map((t) => h("label", { class: "theme-pick theme-" + t.key },
+      h("input", { type: "radio", name: "theme", value: t.key, checked: t.key === theme }), h("span", { class: "swatch", "aria-hidden": "true" }), h("span", {}, t.name))));
+  /* 0012: the Bible, in one language or two; the first is the one it opens in */
+  const bibles = pg.bibles || [], chosenBible = d.bible || [];
+  const bibleOpts = bibles.map((b) => [b.id, `${b.native} · ${b.language} · ${b.name}`]);
+  const bibleFirst = select("bible_first", bibleOpts, chosenBible[0] || (bibles[0] && bibles[0].id) || "");
+  const bibleSecond = select("bible_second", bibleOpts, chosenBible[1] || "", WORDS.pageBibleNone);
+  /* 0013: the Bible's own name (empty keeps "Disciples' Authority Bible"), and the Disciples' Authority card */
+  const bibleNameBox = text("bible_name", d.bible_name || "", { max: 40, placeholder: "Disciples' Authority Bible" });
+  const daBox = h("input", { type: "checkbox", name: "da", id: "page-da", checked: !!d.da });
   /* the profile (0013): who leads it, what it stands for and believes, its church family, its year, who it serves, what it does */
   const chosen = new Set(Array.isArray(d.focus) ? d.focus : []);
   const focusBox = h("div", { class: "chips-pick", role: "group", "aria-label": WORDS.fieldFocus },
@@ -106,8 +122,8 @@ export function pageForm(me, pg, { onDone, onCancel }) {
       return h("label", { class: "style-pick" }, r, h("span", { class: "style-name" }, label), h("span", { class: "style-blurb" }, blurb)); }));
   const styles = h("div", { class: "field", "data-styles": "" }, h("h4", {}, WORDS.templateHead), h("p", { class: "help" }, WORDS.templateHelp), styleBox);
   const form = h("form", { class: "card formcard", novalidate: true, "data-page-form": "" },
-    h("h3", {}, WORDS.pageTitle),
-    h("p", { class: "note" }, WORDS.pageNameNote),
+    h("h3", {}, team ? `${WORDS.teamBuildTitle} ${m.name}` : WORDS.pageTitle),
+    h("p", { class: "note" }, team ? WORDS.teamBuildNote : WORDS.pageNameNote),
     h("div", { class: "formgrid" },
       field(WORDS.fieldName, text("name", m.name, { max: 120, required: true, auto: "organization" })),
       h("div", { class: "field" }),
@@ -124,18 +140,26 @@ export function pageForm(me, pg, { onDone, onCancel }) {
       field(WORDS.pagePhone, text("phone", d.phone, { type: "tel", max: 30, mode: "tel" })),
       field(WORDS.pageWebsite, text("website", d.website, { type: "url", max: 200, mode: "url", placeholder: "https://" })),
       field(WORDS.pageGive, text("give_url", d.give_url, { type: "url", max: 300, mode: "url", placeholder: "https://" }), WORDS.pageGiveHelp)),
+    h("p", {}, h("a", { href: "/take-donations", target: "_blank", rel: "noopener", "data-act": "give-how" }, WORDS.pageGiveHow)),
+    h("h4", {}, WORDS.pageLook), h("p", { class: "help" }, WORDS.pageLookHelp), look,
+    h("h4", {}, WORDS.pageBible), h("p", { class: "help" }, WORDS.pageBibleHelp),
+    h("div", { class: "formgrid" }, field(WORDS.pageBibleFirst, bibleFirst), field(WORDS.pageBibleSecond, bibleSecond)),
+    field(WORDS.pageBibleName, bibleNameBox, WORDS.pageBibleNameHelp, "full"),
+    h("h4", {}, WORDS.pageDa),
+    h("label", { class: "check", for: "page-da" }, daBox, h("span", { class: "tick", "aria-hidden": "true" }), h("span", {}, WORDS.pageDaLabel)), h("p", { class: "help" }, WORDS.pageDaHelp),
     h("h4", {}, WORDS.pagePhotos), h("p", { class: "help" }, WORDS.pagePhotosHelp), photoBox,
     h("div", { class: "field" }, h("label", { for: "page-photo-file" }, WORDS.pagePhotoAdd), file),
     h("div", { class: "formgrid" }, field(WORDS.pageVerse, verseSel), field(WORDS.pageAddress, slug, slugLocked ? WORDS.pageAddressLocked : WORDS.pageAddressHelp)),
     out,
     h("p", { class: "row" },
       h("button", { class: "btn ghost", type: "button", "data-act": "page-save" }, WORDS.pageSave),
-      h("button", { class: "btn", type: "submit", "data-act": "page-send" }, WORDS.pageSend),
+      h("button", { class: "btn", type: "submit", "data-act": "page-send" }, team ? WORDS.teamMakePublic : WORDS.pageSend),
       h("button", { class: "link", type: "button", on: { click: onCancel } }, "Cancel")));
   /* Eden: the one line and the about words, from a few words. They go into the form only when the person presses "Use these words"; a verse is only ever one from the list. */
   const eden = edenPanel({ job: "page_words", withVerse: true, getFields: () => { const v = values(form); return { name: v.name, city: v.city, state: v.state, tagline: v.tagline, about: v.about }; },
     onUse: (d, verse) => { form.elements.tagline.value = d.tagline; form.elements.about.value = d.about; if (verse && form.elements.verse) form.elements.verse.value = verse.key; } });
   form.insertBefore(eden, styles);
+  if (team) for (const n of ["name", "city", "state", "country"]) if (form.elements[n]) form.elements[n].disabled = true;
   const run = async (btn, submit) => {
     out.replaceChildren();
     await busy(btn, async () => {
@@ -145,9 +169,13 @@ export function pageForm(me, pg, { onDone, onCancel }) {
         leader_name: v.leader_name, leader_role: v.leader_role, leader_bio: v.leader_bio, mission: v.mission, beliefs: v.beliefs, denomination: v.denomination,
         template: (styleBox.querySelector("input:checked") || {}).value || "",
         founded: v.founded, serves: v.serves, languages: v.languages, focus: [...focusBox.querySelectorAll("[data-focus]:checked")].map((c) => c.value),
+        theme: (form.querySelector("input[name=theme]:checked") || {}).value || "",
+        bible: [v.bible_first, v.bible_second].filter((x, i, a) => x && a.indexOf(x) === i), bible_name: v.bible_name, da: daBox.checked,
         meets: [...meetBox.querySelectorAll("[data-meet]")].map((r) => r.read()), photos: readPhotos(), submit };
-      const r = await post("/api/page", body);
+      if (team) { delete body.submit; body.publish = submit; }
+      const r = await post(base, body);
       if (!r.ok) return out.replaceChildren(msg(r.data.words || WORDS.tryAgain));
+      if (team) return onDone(submit ? `${WORDS.teamNowPublic} linkedm.org/m/${r.data.slug}` : WORDS.teamSaved, r.data);
       onDone(r.data.state === "approved" ? WORDS.pageNoChange : submit ? WORDS.pageSent : WORDS.pageSaved);
     });
   };

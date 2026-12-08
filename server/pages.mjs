@@ -8,6 +8,8 @@ import { PRODUCT, CATEGORIES, KIND, KINDS, STATES, COUNTRIES, countryName, place
 import { NONPROFIT_LINE, FLAGS, statusLine, deductibleAnswer, FOUNDER } from "./words.mjs";
 import { BOARD } from "./board-members.mjs";
 import { TERMS, PRIVACY, DRAFT_LINE, LAST_CHANGED } from "./legal.mjs";
+import { themeOf } from "./themes.mjs";
+import { pageBibles, bibleName } from "./bible.mjs";
 
 const AMP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const e = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => AMP[c]);
@@ -53,13 +55,15 @@ export const DONATE = "Make a donation";
 const ICO_VERIFIED = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 2 3.3-.2 1 3.1 2.7 1.9-1 3.1 1 3.1-2.7 1.9-1 3.1-3.3-.2-2.6 2-2.6-2-3.3.2-1-3.1L2.4 14.4l1-3.1-1-3.1 2.7-1.9 1-3.1 3.3.2z"/><path fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.8 12.3l2.8 2.8 5.6-5.8"/></svg>`;
 export const verifiedBadge = (small = false) => `<span class="vbadge${small ? " small" : ""}" title="Verified by a person at Linked Ministries">${ICO_VERIFIED}<span>Verified</span></span>`;
 
-export function layout({ title, description, body, script, nav = "", base = "", path = "", noindex = false, notice = "", ogTitle = "", image = "", imageAlt = "", ogType = "website", donate = false }) {
+export function layout({ title, description, body, script, nav = "", base = "", path = "", noindex = false, notice = "", ogTitle = "", image = "", imageAlt = "", ogType = "website", donate = false, theme = "" }) {
+  /* a ministry's own page and its Bible wear the theme the ministry chose (0012); every other page keeps the one gold */
+  const themed = theme ? ` class="themed theme-${e(themeOf(theme))}"` : "";
   const t = title ? `${title} · ${PRODUCT.name}` : `${PRODUCT.name}: ministries helping ministries`;
   const desc = description || "A free network where ministries post what they need or what they can give, and other ministries answer.";
   const abs = (p) => (base ? base.replace(/\/+$/, "") + p : p);
   const share = ogTitle || title || `${PRODUCT.name}: ministries helping ministries`;
   return `<!doctype html>
-<html lang="en">
+<html lang="en"${themed}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -89,7 +93,7 @@ ${image ? "" : `<meta property="og:image:width" content="1200">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/css/lm.css">
 </head>
-<body>
+<body${themed}>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top"><div class="wrap wide">
 <a class="lock" href="/" aria-label="${e(PRODUCT.name)}, home">${MARK}<span class="words"><span class="name">${e(PRODUCT.name)}</span><span class="small">${e(PRODUCT.domain)}</span></span></a>
@@ -166,7 +170,7 @@ export function frontPage({ latest, base = "", notice = "", giving = { open: fal
 <p class="eyebrow rise">A free network of ministries</p>
 <h1 class="rise">Ministries helping ministries.</h1>
 <p class="lead rise">A ministry posts what it needs, or what it can give. Another ministry answers. We also run ${e(da)}. It is a free walk of faith and recovery, 24 weeks long.</p>
-<div class="cta-grid rise${open ? " has-give" : ""}">${open ? `<a class="btn donate big" href="/give">${e(DONATE)}</a>` : ""}<a class="btn" href="/ministries">See the ministries</a><a class="btn ghost" href="/join">Join the network</a></div>
+<div class="cta-grid rise${open ? " has-give" : ""}">${open ? `<a class="btn donate big" href="/give">${e(DONATE)}</a>` : ""}<a class="btn" href="/ministries">See the ministries</a><a class="btn ghost" href="/join">Join the network</a><a class="btn ghost wide-row" href="#website">Start your ministry's website</a></div>
 <a class="program-pill rise" href="#disciples-authority"><span class="pill-label">Our main program</span><span class="pill-name">${e(da)}</span><span class="pill-go" aria-hidden="true">&rarr;</span></a>
 <ul class="chips rise" aria-label="What to know">
 <li>${ICO_FREE}<span>Free to use</span></li>
@@ -257,6 +261,7 @@ ${latest.length ? `<p class="note">${e("To answer a post, open the board.")}</p>
 </div></section>
 ${notice ? `<section class="band" id="contact"><div class="wrap wide"><div class="card cta-card"><div><h2>Contact</h2><p>Write to us. A person at Linked Ministries reads every message.</p></div><p class="row"><a class="btn ghost" href="mailto:${e(notice)}">${e(notice)}</a></p></div></div></section>` : ""}
 <section class="band${notice ? " alt" : ""}"><div class="wrap wide">
+<div class="card cta-card" id="website"><div><h2>Start your ministry's website</h2><p class="cta-words">Your ministry can have a free website here. It has your colors and pictures. It has the Bible in your language. It has a way to give. First, join the network. We check each new ministry. Then start your site from My ministry, or we can build it with you.</p></div><p class="row"><a class="btn" href="/join">Start your ministry's website</a></p></div>
 <div class="card cta-card"><div><h2>Join the network</h2><p>It is free. Sign in with your email, tell us about your ministry, and post your first ask or give.</p></div><p class="row"><a class="btn" href="/join">Join the network</a><a class="btn ghost" href="/board">See the board</a></p></div>
 </div></section>`;
   return layout({ body, description: "Linked Ministries is a free network where ministries post what they need or what they can give, and other ministries answer. It runs Disciples' Authority, a free 24-week walk of faith and recovery.", nav: "", base, path: "/", notice, donate: open, script: "/js/reveal.js" });
@@ -363,11 +368,23 @@ export function ministryPage({ page, base = "", notice = "", giving = { open: fa
   const factsCard = facts.length || focusTags ? `<section class="card mcard" aria-labelledby="m-facts"><h2 id="m-facts">The basics</h2>${facts.length ? `<dl class="kv">${facts.map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`).join("")}</dl>` : ""}${focusTags}</section>` : "";
   const verifiedCard = page.verified ? `<section class="card mcard vcard" aria-labelledby="m-verified"><h2 id="m-verified">${verifiedBadge()}</h2><p>A person at Linked Ministries checked this ministry's papers on ${e(dateWords(page.verified_at))}.</p>${page.verify_checked ? `<p class="quiet">What they checked: ${e(page.verify_checked)}</p>` : ""}<p class="quiet">The badge is free. It means the papers matched a public record. It does not mean Linked Ministries vouches for the ministry's work.</p></section>` : "";
   const needs = (asks || []).length ? `<section class="card mcard" aria-labelledby="m-needs"><h2 id="m-needs">What we need now</h2><ul class="needs">${asks.map((a) => `<li><a href="/board/${e(a.id)}">${e(a.title)}</a><span class="quiet">${e(categoryLabel(a.category))} · open until ${e(dateWords(a.open_until))}</span></li>`).join("")}</ul><p><a class="btn small" href="/board?q=${encodeURIComponent(name)}">Help with a need</a></p></section>` : "";
-  const photos = (c.photos || []).map((ph) => `<figure class="mphoto"><img src="/photos/${e(ph.id)}" alt="${e(ph.alt || "A picture from " + name)}" width="800" height="600" loading="lazy" decoding="async"></figure>`).join("");
+  const pic = (ph, cls) => `<figure class="${cls}"><img src="/photos/${e(ph.id)}" alt="${e(ph.alt || "A picture from " + name)}" width="800" height="600" loading="lazy" decoding="async"></figure>`;
+  const all = c.photos || [], lead = all.slice(0, 2), more = all.slice(2);
+  const photos = lead.map((ph) => pic(ph, "mphoto")).join("");
+  /* 0012: a page holds up to twelve pictures. The first two lead the page; the rest are a gallery under it. */
+  const gallery = more.length ? `<section class="mgallery" aria-labelledby="m-pics"><h2 id="m-pics">More pictures</h2><div class="mgallery-grid">${more.map((ph) => pic(ph, "mphoto small")).join("")}</div></section>` : "";
+  /* 0012: every page carries the Bible, in the languages the ministry chose (King James Version when it chose none) */
+  const bibles = pageBibles(c.bible), bibleHref = "/m/" + page.slug + "/bible";
+  const bibleCard = bibles.length ? `<section class="card mcard" aria-labelledby="m-bible"><h2 id="m-bible">${e(bibleName(c))}</h2><p>${bibles.map((t) => `<span lang="${e(t.lang)}" dir="${e(t.dir)}">${e(t.native)}</span>`).join(" and ")}. All 66 books, free to read.</p><p><a class="btn" href="${e(bibleHref)}">Open the Bible</a></p></section>` : "";
   const meets = (c.meets || []).length ? `<section class="card mcard" aria-labelledby="m-meet"><h2 id="m-meet">When and where we meet</h2><ul class="meets">${c.meets.map((r) => `<li><strong>${e(r.day)}</strong><span class="when-at">${e(r.time)}</span><span class="where-at">${e(r.place)}</span></li>`).join("")}</ul></section>` : "";
   const reach = [c.email ? `<dt>Email</dt><dd><a href="mailto:${e(c.email)}">${e(c.email)}</a></dd>` : "", c.phone ? `<dt>Phone</dt><dd><a href="${e(telHref(c.phone))}">${e(c.phone)}</a></dd>` : "", c.website ? `<dt>Website</dt><dd><a href="${e(c.website)}" rel="noopener nofollow">${e(c.website.replace(/^https?:\/\//, ""))}</a></dd>` : ""].join("");
+  /* 0013: a ministry that walks with people through Disciples' Authority says so, with a link; nothing moves between the two apps */
+  const daCard = c.da ? `<section class="card mcard" aria-labelledby="m-da"><h2 id="m-da">${e(PRODUCT.da.name)}</h2><p>${e(name)} walks with people through ${e(PRODUCT.da.name)}, a free 24-week program of discipleship and recovery.</p><p><a class="btn ghost" href="${e(PRODUCT.da.url)}/?from=${encodeURIComponent(page.slug)}" rel="noopener">Learn about ${e(PRODUCT.da.name)}</a></p></section>` : "";
   const reachCard = reach ? `<section class="card mcard" aria-labelledby="m-reach"><h2 id="m-reach">How to reach us</h2><dl class="kv">${reach}</dl></section>` : "";
-  const canGive = !!(giving && giving.open && c.give_url);
+  /* founder, 2026-11-12 ("make it easy for a ministry to start taking donations as quickly as possible"): a ministry's own button shows
+     as soon as a person on the team has read its page with the link. It no longer waits for Linked Ministries' own giving door: the gift
+     goes to the ministry's own donation page and bank, never through Linked Ministries. */
+  const canGive = !!c.give_url;
   /* the template (0014): the same cards, in the order that fits the ministry, and one first button that fits it */
   const tp = ["church", "recovery", "mission", "mercy"].includes(c.template) ? c.template : "";
   const helpNow = tp === "recovery" && (c.phone || c.email) ? `<section class="card mcard helpnow" aria-labelledby="m-help"><h2 id="m-help">Need help today?</h2><p>Call or write to us. A person will answer.</p><p class="row">${c.phone ? `<a class="btn" href="${e(telHref(c.phone))}">Call ${e(c.phone)}</a>` : ""}${c.email ? `<a class="btn ghost" href="mailto:${e(c.email)}">Email us</a>` : ""}</p><p class="quiet">${e(CRISIS)}</p></section>` : "";
@@ -380,11 +397,12 @@ ${preview ? read : ""}<p class="eyebrow">A ministry on Linked Ministries</p>
 <h1>${e(name)}${page.verified ? " " + verifiedBadge() : ""}</h1>
 <p class="lead">${e(c.tagline)}</p>
 <p class="place">${e(place)}</p>
-<p class="cta">${tp === "church" && meets ? `<a class="btn" href="#m-meet">Visit us</a>` : ""}${tp === "recovery" && helpNow ? `<a class="btn" href="#m-help">Get help today</a>` : ""}${tp === "mission" && (asks || []).length ? `<a class="btn${canGive ? " ghost" : ""}" href="#m-needs">See what we need</a>` : ""}${tp === "mercy" && meets ? `<a class="btn" href="#m-meet">When we serve</a>` : ""}${canGive ? `<a class="btn donate" href="#m-give">${e(DONATE)} to ${e(name)}</a>` : ""}${c.website ? `<a class="btn ghost" href="${e(c.website)}" rel="noopener nofollow">Visit our website</a>` : ""}</p>
+<p class="cta">${tp === "church" && meets ? `<a class="btn" href="#m-meet">Visit us</a>` : ""}${tp === "recovery" && helpNow ? `<a class="btn" href="#m-help">Get help today</a>` : ""}${tp === "mission" && (asks || []).length ? `<a class="btn${canGive ? " ghost" : ""}" href="#m-needs">See what we need</a>` : ""}${tp === "mercy" && meets ? `<a class="btn" href="#m-meet">When we serve</a>` : ""}${canGive ? `<a class="btn donate" href="#m-give">${e(DONATE)} to ${e(name)}</a>` : ""}${c.website ? `<a class="btn ghost" href="${e(c.website)}" rel="noopener nofollow">Visit our website</a>` : ""}${bibles.length ? `<a class="btn ghost" href="${e(bibleHref)}">Read the Bible</a>` : ""}</p>
 </div></header>
 <div class="wrap wide mgrid">
-${photos ? `<div class="mphotos${(c.photos || []).length === 1 ? " one" : ""}">${photos}</div>` : ""}
-${layoutFor(tp, { missionCard, about: `<section class="card mcard" aria-labelledby="m-about"><h2 id="m-about">About us</h2><p class="words">${e(c.about)}</p></section>`, needs, beliefsCard, verifiedCard, leaderCard, factsCard, meets, reachCard, giveCard, helpNow })}
+${photos ? `<div class="mphotos${lead.length === 1 ? " one" : ""}">${photos}</div>` : ""}
+${layoutFor(tp, { missionCard, about: `<section class="card mcard" aria-labelledby="m-about"><h2 id="m-about">About us</h2><p class="words">${e(c.about)}</p></section>`, needs, beliefsCard, verifiedCard, leaderCard, factsCard, meets, reachCard, giveCard, helpNow, bibleCard, daCard })}
+${gallery ? `<div class="mfull">${gallery}</div>` : ""}
 <div class="mfull">${c.verse ? verse(c.verse) : ""}</div>
 <div class="mfull">${preview ? "" : read}
 <p class="row mlinks"><a class="btn ghost" href="/board">See the board</a><a class="btn ghost" href="/giving">Where the money went</a></p></div>
@@ -393,16 +411,16 @@ ${layoutFor(tp, { missionCard, about: `<section class="card mcard" aria-labelled
   const first = (c.photos || [])[0];
   const desc = `${c.tagline} ${place}.`.slice(0, 200);
   return layout({ title: name, body, base, path: "/m/" + page.slug, noindex: preview, ogType: "profile", donate: !!(giving && giving.open), ogTitle: `${name} · ${place}`, description: desc,
-    image: first ? "/photos/" + first.id : "", imageAlt: first ? (first.alt || "A picture from " + name) : "", notice });
+    image: first ? "/photos/" + first.id : "", imageAlt: first ? (first.alt || "A picture from " + name) : "", notice, theme: c.theme || "gold" });
 }
 
 /* the four page styles: which cards go in the wide column and which at the side, in what order */
 export const TEMPLATE_ORDER = {
-  "":       { main: ["missionCard", "about", "needs", "beliefsCard"], side: ["verifiedCard", "leaderCard", "factsCard", "meets", "reachCard", "giveCard"] },
-  church:   { main: ["meets", "missionCard", "about", "beliefsCard", "needs"], side: ["verifiedCard", "leaderCard", "factsCard", "reachCard", "giveCard"] },
-  recovery: { main: ["helpNow", "missionCard", "about", "meets", "needs"], side: ["verifiedCard", "leaderCard", "factsCard", "reachCard", "giveCard", "beliefsCard"] },
-  mission:  { main: ["needs", "missionCard", "about", "beliefsCard"], side: ["verifiedCard", "giveCard", "leaderCard", "factsCard", "reachCard", "meets"] },
-  mercy:    { main: ["meets", "needs", "missionCard", "about"], side: ["verifiedCard", "giveCard", "reachCard", "leaderCard", "factsCard", "beliefsCard"] },
+  "":       { main: ["missionCard", "about", "needs", "beliefsCard"], side: ["verifiedCard", "leaderCard", "factsCard", "meets", "bibleCard", "daCard", "reachCard", "giveCard"] },
+  church:   { main: ["meets", "missionCard", "about", "beliefsCard", "needs"], side: ["verifiedCard", "leaderCard", "bibleCard", "daCard", "factsCard", "reachCard", "giveCard"] },
+  recovery: { main: ["helpNow", "missionCard", "about", "meets", "needs"], side: ["verifiedCard", "leaderCard", "daCard", "factsCard", "reachCard", "giveCard", "bibleCard", "beliefsCard"] },
+  mission:  { main: ["needs", "missionCard", "about", "beliefsCard"], side: ["verifiedCard", "giveCard", "leaderCard", "bibleCard", "daCard", "factsCard", "reachCard", "meets"] },
+  mercy:    { main: ["meets", "needs", "missionCard", "about"], side: ["verifiedCard", "giveCard", "reachCard", "leaderCard", "bibleCard", "daCard", "factsCard", "beliefsCard"] },
 };
 function layoutFor(tp, cards) {
   const o = TEMPLATE_ORDER[tp] || TEMPLATE_ORDER[""];
@@ -418,7 +436,7 @@ export function directoryPage({ ministries = [], country = "", base = "", notice
   const card = (m) => {
     const asks = m.asks || [], first = asks.slice(0, 3);
     const needs = asks.length ? `<div class="dneeds"><p class="label">What they need now</p><ul>${first.map((a) => `<li><a href="/board/${e(a.id)}">${e(a.title)}</a></li>`).join("")}</ul>${asks.length > first.length ? `<p class="quiet">${asks.length - first.length} more on the board</p>` : ""}</div>` : `<p class="quiet">No open needs on the board right now.</p>`;
-    const give = open && m.give_url ? `<a class="btn donate small" href="${e(m.give_url)}" rel="noopener nofollow">${e(DONATE)}</a>` : "";
+    const give = m.give_url ? `<a class="btn donate small" href="${e(m.give_url)}" rel="noopener nofollow">${e(DONATE)}</a>` : "";
     const page = m.slug ? `<a class="btn small${give ? " ghost" : ""}" href="/m/${e(m.slug)}">See their page</a>` : (m.website ? `<a class="btn ghost small" href="${e(m.website)}" rel="noopener nofollow">Visit their website</a>` : "");
     const pic = m.photo ? `<img class="dphoto" src="/photos/${e(m.photo)}" alt="${e(m.photo_alt || "A picture from " + m.name)}" width="800" height="600" loading="lazy" decoding="async">` : "";
     const meta = [m.denomination, m.leader_name ? `Led by ${m.leader_name}${m.leader_role ? ", " + m.leader_role : ""}` : ""].filter(Boolean).join(" · ");
@@ -578,19 +596,20 @@ ${notice ? `<p>To ask about giving another way, <a href="mailto:${e(notice)}">wr
 export function takeDonationsPage({ base = "", notice = "", donate = false } = {}) {
   const steps = [
     ["Get an EIN", "The EIN is the number the IRS gives a group. It is free. You apply online and get it the same day.", "https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number", "Apply for an EIN at irs.gov"],
+    ["Know where you stand with the IRS", "A church most often does not need to apply. Most other ministries ask the IRS for 501(c)(3) status on Form 1023-EZ or Form 1023. You can start to ask for donations while you wait. This is not legal advice. If you are not sure, ask a lawyer or an accountant.", "https://www.irs.gov/charities-non-profits/applying-for-tax-exempt-status", "Read how to apply at irs.gov"],
     ["Open a bank account in the ministry's name", "Take the EIN and your papers to a bank. The account must be in the ministry's name, not a person's.", "", ""],
     ["Make a free Zeffy page", "Zeffy is a donation service with no fee for the ministry. Sign up with the EIN and connect the bank account. Zeffy makes a donation page for you.", "https://www.zeffy.com", "Sign up at zeffy.com"],
     ["Copy the link to your Zeffy page", "In Zeffy, open your donation form and copy its link. It starts with https://www.zeffy.com.", "", ""],
     ["Paste the link on your Linked Ministries page", "Sign in, open your ministry, and paste the link in the box called Your donation link. Save.", "/me", "Open your ministry"],
-    ["Your page shows a Make a donation button", "People who find your ministry on linkedm.org can press it. The money goes to Zeffy, then to your bank. Linked Ministries never touches it.", "", ""],
+    ["Your page shows a Make a donation button", "Once a person at Linked Ministries reads your page, people who find it can press the button. The money goes to Zeffy, then to your bank. Linked Ministries never touches it.", "", ""],
   ];
   const body = `<div class="wrap prose"><p class="back"><a href="/">Back to the first page</a></p>
 <p class="eyebrow">For ministries on the network</p>
 <h1>How your ministry can take donations</h1>
-<p class="lead">Six steps. Most take a day. The donation page is yours. The bank account is yours. The money never passes through Linked Ministries.</p>
+<p class="lead">Seven steps. Most take a day. The donation page is yours. The bank account is yours. The money never passes through Linked Ministries.</p>
 <ol class="steps">${steps.map(([h3, p, href, words], i) => `<li class="card"><p class="label">Step ${i + 1}</p><h2>${e(h3)}</h2><p>${e(p)}</p>${href ? `<p><a class="btn ghost small" href="${e(href)}"${href.startsWith("http") ? ' rel="noopener"' : ""}>${e(words)}</a></p>` : ""}</li>`).join("\n")}</ol>
 <div class="card"><h2>Need a hand?</h2><p>A person at Linked Ministries will walk through these steps with you.${notice ? ` Write to <a href="mailto:${e(notice)}">${e(notice)}</a>.` : ""}</p>
 <p class="quiet">Zeffy may ask a donor for a tip for Zeffy itself. The donor can set it to $0. The tip is not part of the donation.</p></div>
 <p class="row"><a class="btn" href="/join">Join the network</a><a class="btn ghost" href="/giving">Where the money went</a></p></div>`;
-  return layout({ title: "How your ministry can take donations", body, base, path: "/take-donations", notice, donate, description: "Six steps for a ministry on the network to take donations of its own: an EIN, a bank account, a free Zeffy page, and the link on its Linked Ministries page." });
+  return layout({ title: "How your ministry can take donations", body, base, path: "/take-donations", notice, donate, description: "Seven steps for a ministry on the network to take donations of its own: an EIN, where it stands with the IRS, a bank account, a free Zeffy page, and the link on its Linked Ministries page." });
 }

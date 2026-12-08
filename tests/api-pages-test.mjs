@@ -101,7 +101,7 @@ ok(!/alex@alpha\.example|Alex Rivera/.test(pub.text), "and not the private conta
 ok(!/<script>alert/.test(pub.text) && /&lt;script&gt;alert\(1\)&lt;\/script&gt;/.test(pub.text), "words a person typed are text, never markup");
 ok(/<img src="\/photos\/[0-9a-f-]{36}" alt="The hall set for supper"/.test(pub.text) && /alt="A picture from Alpha Table Ministry"/.test(pub.text), "the pictures are there, with the words that describe them (or a plain default)");
 ok(/Isaiah 58:7/.test(pub.text) && /class="scripture"/.test(pub.text), "the verse the ministry chose is shown with its chapter and verse");
-ok(!/Make a donation to Alpha/.test(pub.text) && !/pay\.alpha\.example/.test(pub.text), "there is no Give button while the giving door is closed, and the ministry's link is not on the page");
+ok(/Make a donation to Alpha/.test(pub.text) && /href="https:\/\/pay\.alpha\.example\/give"/.test(pub.text) && /This link is Alpha Table Church's own|This link is Alpha Table Ministry's own/.test(pub.text), "the ministry's own Make a donation button shows as soon as its page is read, with Linked Ministries' door closed, and says whose link it is (founder, 2026-11-12)");
 ok(/<title>Alpha Table Ministry · Linked Ministries<\/title>/.test(pub.text) && /<meta name="description" content="A hot meal every Saturday for our neighbors Seattle, WA\.">/.test(pub.text), "it has its own title and description");
 ok(/og:title" content="Alpha Table Ministry · Seattle, WA"/.test(pub.text) && /og:image" content="[^"]*\/photos\/[0-9a-f-]{36}"/.test(pub.text) && /og:type" content="profile"/.test(pub.text) && !/noindex/.test(pub.text), "it has its own share card, with the ministry's first picture, and may be indexed");
 ok(/A person at Linked Ministries read this page on/.test(pub.text) && /does not check or vouch/.test(pub.text) && /911/.test(pub.text), "it says a person read it, that Linked Ministries does not vouch, and the emergency line");
@@ -133,6 +133,18 @@ ok(rn.status === 200 && (await alex.get("/api/me")).json.ministry.status === "wa
 ok((await anon.get("/m/alpha-table-ministry")).status === 404 && !(await anon.get("/sitemap.xml")).text.includes("/m/alpha"), "and the page is gone from the public and the sitemap until it is read again");
 await sam.post(`/api/steward/ministries/${mid}/review`, { decision: "approve" });
 ok((await anon.get("/m/alpha-table-ministry")).status === 200 && /Alpha Table Church/.test((await anon.get("/m/alpha-table-ministry")).text), "it returns under the new name when a steward has read the ministry");
+
+/* ---- 0012: the theme and the Bible, checked against what this server carries ---- */
+{ const g = (await alex.get("/api/page")).json;
+  ok(g.themes.length === 12 && g.themes[0].key === "gold" && g.bibles.length >= 6 && g.bibles.every((b) => b.id && b.language && b.native && b.name), "the form is offered twelve themes and the Bible languages this server carries");
+  ok(!g.bibles.some((b) => b.id === "ur-ugv"), "a translation whose licence is not confirmed is not offered");
+  const t1 = await alex.post("/api/page", { ...form, theme: "neon" }); ok(t1.status === 422 && t1.json.error === "theme_not_known", "an unknown theme is refused in words", t1.json);
+  const b1 = await alex.post("/api/page", { ...form, bible: ["ur-ugv"] }); ok(b1.status === 422 && b1.json.error === "bible_not_known", "a Bible this server does not carry is refused, even when it is well formed", b1.json);
+  const b2 = await alex.post("/api/page", { ...form, bible: ["en-kjv", "hi-irv", "ar-nav"] }); ok(b2.status === 422 && b2.json.error === "bible_too_many", "three Bible languages are refused", b2.json);
+  ok(/Disciples&#39; Authority Bible|Disciples' Authority Bible/.test((await anon.get("/m/alpha-table-ministry/bible")).text), "a Bible with no name of its own is called Disciples' Authority Bible (founder, 2026-12-08)");
+  const home = await anon.get("/m/alpha-table-ministry/bible"), ch = await anon.get("/m/alpha-table-ministry/bible/john/3");
+  ok(home.status === 200 && /Old Testament/.test(home.text) && ch.status === 200 && /For God so loved the world/.test(ch.text), "a public page's Bible is open to anyone, in the King James Version when none was chosen");
+  ok((await anon.get("/m/alpha-table-ministry/bible/john/99")).status === 404 && (await anon.get("/m/no-such-page/bible")).status === 404, "a chapter that does not exist, or a page that is not public, is not found"); }
 
 /* ---- the record ---- */
 const evs = await sql("select kind, actor_label, payload from lm.events where kind in ('pages.insert','pages.update','page.approved','page.sent_back','page_photos.insert')");

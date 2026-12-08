@@ -19,6 +19,7 @@ const draft = (o = {}) => ({ tagline: "A Saturday meal for our neighbors", about
 const save = (uid, name, city, state, slug, d, submit = false) => q(uid, "select lm.page_save($1,$2,$3,$4,$5::jsonb,$6) as r", [name, city, state, slug, JSON.stringify(d), submit]).then((r) => r[0].r);
 const JPEG = Buffer.concat([Buffer.from("ffd8ffe000104a46494600", "hex"), Buffer.alloc(300, 7), Buffer.from("ffd9", "hex")]);
 const PNG = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(300, 9)]);
+const bad0 = async (uid, mid) => { const r = await refused(q(uid, "select lm.page_save_for($1, '', $2::jsonb, false)", [mid, JSON.stringify(draft({ tagline: "Hi" }))]), /tagline_needed/); ok(r.refused, "the team's form keeps every rule a ministry's own form keeps (a line under 5 letters is refused)"); };
 const photoAdd = (uid, type, bytes, alt) => q(uid, "select lm.photo_add($1,$2,$3) as id", [type, bytes, alt || null]).then((r) => r[0].id);
 
 const a1 = await user("a1@example.org", "Alex Lead"), a2 = await user("a2@example.org", "Avery Member"), b1 = await user("b1@example.org", "Blake Lead");
@@ -121,7 +122,27 @@ await bad({ give_url: "http://pay.example/give" }, /give_url_not_readable/, "a l
 await bad({ give_url: "https://user:pw@pay.example/give" }, /give_url_not_readable/, "and cannot carry a password");
 await bad({ verse: "Not A Key!" }, /verse_not_readable/, "a verse is a key from the list, never typed words");
 await bad({ photos: [{ id: "00000000-0000-4000-8000-000000000000" }] }, /photo_not_found/, "a picture that is not this ministry's is refused");
-await bad({ photos: [{ id: "x" }, { id: "y" }, { id: "z" }] }, /too_many_photos/, "three pictures are refused");
+await bad({ photos: Array.from({ length: 13 }, (_, i) => ({ id: "x" + i })) }, /too_many_photos/, "thirteen pictures are refused (0012: a page holds twelve)");
+/* 0012: a theme from the twelve, and at most two Bible languages, each once */
+await bad({ theme: "neon" }, /theme_not_known/, "a theme that is not one of the twelve is refused");
+await bad({ bible: ["en-kjv", "hi-irv", "ar-nav"] }, /bible_too_many/, "three Bible languages are refused");
+await bad({ bible: ["en-kjv", "en-kjv"] }, /bible_twice/, "the same Bible language twice is refused");
+await bad({ bible: ["Not a key!"] }, /bible_not_known/, "a Bible language is a key from the list, never typed words");
+await bad({ bible: "en-kjv" }, /bible_too_many/, "a Bible language list must be a list");
+/* 0013: the Disciples' Authority card and the Bible's own name */
+await bad({ da: "yes" }, /da_not_readable/, "the Disciples' Authority switch is on or off, never words");
+await bad({ bible_name: "x".repeat(41) }, /bible_name_not_readable/, "a Bible name over 40 letters is refused");
+await bad({ bible_name: "Two\nlines" }, /bible_name_not_readable/, "and one with a line break");
+{ await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ da: true, bible_name: "  Alpha Table Bible  " }));
+  const d = (await q(a1, "select lm.page_mine() as p"))[0].p.draft;
+  ok(d.da === true && d.bible_name === "Alpha Table Bible", "the switch and the Bible's name are kept, trimmed", d);
+  await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ da: false, bible_name: "" }));
+  const d2 = (await q(a1, "select lm.page_mine() as p"))[0].p.draft;
+  ok(!("da" in d2) && !("bible_name" in d2), "turned off and emptied, neither is kept (the Bible keeps its default name)", d2); }
+for (const fn of ["page_clean(uuid,jsonb)", "page_clean_0014(uuid,jsonb)", "page_clean_0013(uuid,jsonb)"]) ok((await admin(`select has_function_privilege('authenticated', 'lm.${fn}', 'execute') as x`))[0].x === false, `a signed-in person cannot run lm.${fn} (0015)`);
+{ const r = await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ theme: "forest", bible: ["hi-irv", "en-kjv"] }));
+  const d = (await q(a1, "select lm.page_mine() as p"))[0].p.draft;
+  ok(r.state === "draft" && d.theme === "forest" && JSON.stringify(d.bible) === '["hi-irv","en-kjv"]', "a theme and two Bible languages are kept, in the order chosen", d); }
 const blank = await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ meets: [{ day: "", time: "", place: "" }], email: "", phone: "", website: "", give_url: "" }));
 ok(blank.state === "draft" && (await q(a1, "select lm.page_mine() as p"))[0].p.draft.meets.length === 0, "empty rows are dropped, and each contact is optional");
 
@@ -152,9 +173,9 @@ ok((await get(null, p2)).length === 1, "it is public when the change is approved
 await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ photos: [{ id: p1, alt: "x" }] }), true);
 await q(st, "select lm.page_review($1, true, null)", [mA]);
 ok((await admin("select count(*)::int n from lm.page_photos where id = $1", [p2]))[0].n === 0, "a picture taken off the page, once the change is approved, is thrown away");
-const spare = []; for (let i = 0; i < 5; i++) spare.push(await photoAdd(a1, "image/jpeg", JPEG));
-ok((await refused(photoAdd(a1, "image/jpeg", JPEG), /too_many_photos|two pictures/)).refused, "a ministry cannot pile up pictures it does not use");
-ok((await admin("select count(*)::int n from lm.events where kind = 'page_photos.insert' and actor_label = 'Pat Lead'"))[0].n >= 6 && !(await admin("select payload from lm.events where kind = 'page_photos.insert' limit 1"))[0].payload.bytes, "each picture wrote an event with the lead's name, and the event does not hold the picture");
+const spare = []; for (let i = 0; i < 23; i++) spare.push(await photoAdd(a1, "image/jpeg", JPEG));
+ok((await refused(photoAdd(a1, "image/jpeg", JPEG), /too_many_photos|twelve pictures/)).refused, "a ministry cannot pile up pictures it does not use (0012: it keeps twenty-four, twelve live and twelve in a draft)");
+ok((await admin("select count(*)::int n from lm.events where kind = 'page_photos.insert' and actor_label = 'Pat Lead'"))[0].n >= 24 && !(await admin("select payload from lm.events where kind = 'page_photos.insert' limit 1"))[0].payload.bytes, "each picture wrote an event with the lead's name, and the event does not hold the picture");
 
 /* ===== 9. the steward's queue and the grants ===== */
 await save(a1, "Alpha Table Church", "Seattle", "WA", "", draft({ tagline: "Waiting in the queue" }), true);
@@ -165,6 +186,32 @@ ok((await refused(q(a1, "select lm.steward_queue()"), /steward_required/)).refus
 for (const fn of ["page_mine()", "page_save(text,text,text,text,jsonb,boolean)", "page_review(uuid,boolean,text)", "photo_add(text,bytea,text)", "page_slug_for(text)", "page_clean(uuid,jsonb)"]) ok((await admin(`select has_function_privilege('anon', 'lm.${fn}', 'execute') as x`))[0].x === false, `the public cannot run lm.${fn}`);
 for (const fn of ["page_public(text)", "page_list_public()", "page_slug_of(uuid)", "photo_get(uuid)"]) ok((await admin(`select has_function_privilege('anon', 'lm.${fn}', 'execute') as x`))[0].x === true, `the public can run lm.${fn}, which answers only for what is public`);
 for (const fn of ["page_slug_for(text)", "page_clean(uuid,jsonb)", "pages_guard()", "photos_guard()", "pages_leave()", "audit_photo()"]) ok((await admin(`select has_function_privilege('authenticated', 'lm.${fn}', 'execute') as x`))[0].x === false, `a signed-in person cannot run lm.${fn}`);
+
+/* ===== 9b. 0014: a person on the team builds a verified ministry's website for it ===== */
+{ const c1 = await user("c1@example.org", "Casey Lead"); const mC = await mk(c1, "Cedar Street Mission", "Everett");
+  ok((await refused(q(st, "select lm.page_for($1)", [mC]), /ministry_not_public/)).refused, "the team cannot build a website for a ministry nobody has verified yet");
+  await q(st, "select lm.ministry_review($1, true, null)", [mC]);
+  for (const who of [c1, a1, nobody]) ok((await refused(q(who, "select lm.page_save_for($1, '', $2::jsonb, true)", [mC, JSON.stringify(draft())]), /steward_required/)).refused, "a person not on the team cannot build a ministry's website, even its own lead (the lead uses My ministry)");
+  ok((await refused(q(c1, "select lm.steward_ministries()"), /steward_required/)).refused && (await refused(q(c1, "select lm.page_for($1)", [mC]), /steward_required/)).refused, "nor list the verified ministries, nor read another's form");
+  const list = (await q(st, "select lm.steward_ministries() as l"))[0].l;
+  ok(list.some((m) => m.id === mC && m.page === null) && !list.some((m) => m.status === "waiting"), "the team sees every verified ministry, and which have no website yet");
+  const first = (await q(st, "select lm.page_for($1) as p", [mC]))[0].p;
+  ok(first.exists === false && first.suggested_slug === "cedar-street-mission" && first.ministry.name === "Cedar Street Mission", "the form starts from the ministry's own name, with an address chosen from it");
+  const ph = (await q(st, "select lm.photo_add_for($1,$2,$3,$4) as id", [mC, "image/jpeg", JPEG, "The front door"]))[0].id;
+  ok((await q(st, "select content_type from lm.photo_get($1)", [ph])).length === 1 && (await anon("select content_type from lm.photo_get($1)", [ph])).length === 0, "the team adds a picture; the team sees it, the public does not yet");
+  await bad0(st, mC);
+  const dr = (await q(st, "select lm.page_save_for($1, '', $2::jsonb, false) as r", [mC, JSON.stringify(draft({ theme: "teal", photos: [{ id: ph, alt: "The front door" }] }))]))[0].r;
+  ok(dr.state === "draft" && dr.public === false && (await anon("select lm.page_public('cedar-street-mission') as p"))[0].p === null, "saved as a draft, the website is not public");
+  ok((await q(c1, "select lm.page_mine() as p"))[0].p.draft.theme === "teal", "the ministry's own lead sees the draft the team built, on My ministry");
+  const pub = (await q(st, "select lm.page_save_for($1, '', $2::jsonb, true) as r", [mC, JSON.stringify(draft({ theme: "teal", photos: [{ id: ph, alt: "The front door" }] }))]))[0].r;
+  const live = (await anon("select lm.page_public('cedar-street-mission') as p"))[0].p;
+  ok(pub.public === true && live && live.live.theme === "teal" && (await anon("select is_public from lm.photo_get($1)", [ph]))[0].is_public === true, "Save and make it public makes it public at once, with its picture");
+  ok((await admin("select live_by from lm.pages where ministry_id = $1", [mC]))[0].live_by === st, "the page records which person at Linked Ministries made it public");
+  ok((await admin("select count(*)::int n from lm.events where kind = 'page.approved' and actor_label = 'Sam Steward' and payload->>'built_by_team' = 'true'"))[0].n >= 1, "and the record says the team built it, with the team member's name");
+  ok((await q(c1, "select name, city from lm.ministries where id = $1", [mC]))[0].name === "Cedar Street Mission", "the team never changed the ministry's name or city");
+  await save(c1, "Cedar Street Mission", "Everett", "WA", "", draft({ theme: "plum", photos: [{ id: ph, alt: "The front door" }] }), true);
+  ok((await anon("select lm.page_public('cedar-street-mission') as p"))[0].p.live.theme === "teal", "the lead can change it later from My ministry, and the change waits for review as before");
+  for (const fn of ["steward_ministries()", "page_for(uuid)", "photo_add_for(uuid,text,bytea,text)", "page_save_for(uuid,text,jsonb,boolean)"]) ok((await admin(`select has_function_privilege('anon', 'lm.${fn}', 'execute') as x`))[0].x === false, `the public cannot run lm.${fn}`); }
 
 /* ===== 10. a ministry that leaves takes its page and pictures with it ===== */
 const lone = await user("lone@example.org", "Lena Lone"); const mL = await mk(lone, "Lone Light Ministry", "Tacoma");

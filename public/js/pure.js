@@ -161,7 +161,7 @@ export const PAGE_STATUS = {
   ministry_waiting: "Your page will be public after a person at Linked Ministries reads your ministry.",
 };
 export const MEET_DAYS = ["Every day", "Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Weekdays", "Weekends", "First of the month", "Once a month"];
-export const PAGE_LIMITS = { tagline: 140, about: 3000, meets: 8, photos: 2, photoBytes: 1572864 };
+export const PAGE_LIMITS = { tagline: 140, about: 3000, meets: 8, photos: 12, photoBytes: 1572864, bibles: 2 };
 
 /* dollars from whole cents, the way a person reads them: 123456 -> "$1,234.56". Money is only ever whole cents; never a float. */
 export function money(cents) {
@@ -336,8 +336,8 @@ export const WORDS = {
   reportClose: "Close the post",
   reportKeep: "Keep the post",
   pageTitle: "Your public page",
-  pageLead: "A page of your own at linkedm.org. You fill in one form. A person at Linked Ministries reads it before anyone sees it.",
-  pageStart: "Make your page",
+  pageLead: "A website of your own at linkedm.org, with your colors, your pictures and the Bible. You fill in one form. A person at Linked Ministries reads it before anyone sees it.",
+  pageStart: "Start your ministry's website",
   pageEdit: "Change your page",
   pageView: "See how it looks",
   pageSave: "Save as a draft",
@@ -414,8 +414,45 @@ export const WORDS = {
   ladderGuide: "Not registered yet? See how to set up your ministry, step by step.",
   pageGive: "Your donation link",
   pageGiveHelp: "A link to your own donation page, like a Zeffy page. Your page then shows a Make a donation button. Linked Ministries never touches those donations.",
+  pageGiveHow: "No donation page yet? See how to set one up",
+  /* founder, 2026-11-12: "We will just ask for a donation. But it's not necessary. Suggested donation is 1,000." Asked whether a ministry
+     is paying for its page, the founder ruled: "It's a gift." So the words say the page is free either way, and nothing about a ministry's
+     page or its review changes with a gift. Shown only to a ministry's own people on /me, and only while Linked Ministries can take gifts. */
+  giftTitle: "A gift for the network (optional)",
+  giftBody: "Your page at linkedm.org is free, and it stays free. If your ministry wants to help keep the network running, the suggested gift is $1,000. Any amount helps, and none is needed.",
+  giftSame: "Every page is read and shown the same way, whether or not a ministry gives.",
+  giftButton: "Make a donation",
   pagePhotos: "Pictures",
-  pagePhotosHelp: "One or two. A JPEG or a PNG, 1.5 MB or smaller. Where a picture was taken is taken out of it.",
+  pagePhotosHelp: "Up to twelve. The first two lead your page and the rest make a gallery. A JPEG or a PNG, 1.5 MB or smaller. Where a picture was taken is taken out of it.",
+  pagePhotosFull: "Your page holds twelve pictures. Remove one first.",
+  pageLook: "Your page's color",
+  pageLookHelp: "Choose a color for your page and your Bible. Every color stays calm and easy to read.",
+  pageBible: "Your Bible",
+  pageBibleHelp: "Your page has the whole Bible. Choose the language it opens in. You can add a second language, and readers can switch.",
+  pageBibleFirst: "Bible language",
+  pageBibleSecond: "A second language (optional)",
+  pageBibleNone: "No second language",
+  pageBibleName: "Your Bible's name (optional)",
+  pageBibleNameHelp: "Leave it empty and your Bible is called Disciples' Authority Bible. Or give it your own name, like Hope Kitchen Bible.",
+  pageDa: "Disciples' Authority",
+  /* 0014: the Linked Ministries team builds a verified ministry's website for it, on Review */
+  teamBuildHead: "Build a ministry's website",
+  teamBuildLead: "Every verified ministry can have a website on linkedm.org. Build one for a ministry here, from the same form it would use. The ministry can change it later from My ministry.",
+  teamBuildNone: "No ministry is verified yet. Read a ministry first, then build its website here.",
+  teamBuildStart: "Build website",
+  teamBuildEdit: "Change website",
+  teamBuildOpen: "Open",
+  teamBuildTitle: "Website for",
+  teamBuildNote: "You are building this website for the ministry. Its name and city are its own, so they cannot be changed here.",
+  teamMakePublic: "Save and make it public",
+  teamNowPublic: "It is public now, at",
+  teamSaved: "Saved as a draft. Only the ministry and the Linked Ministries team can see it.",
+  teamPageNone: "No website yet",
+  teamPageDraft: "A draft",
+  teamPageWaiting: "Waiting for review",
+  teamPageLive: "Live",
+  pageDaLabel: "We walk with people through Disciples' Authority",
+  pageDaHelp: "Your page then shows a card about this free 24-week program, with a link to it.",
   pagePhotoAdd: "Add a picture",
   pagePhotoAlt: "Say what is in the picture",
   pagePhotoRemove: "Remove this picture",

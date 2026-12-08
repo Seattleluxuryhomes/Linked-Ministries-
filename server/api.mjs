@@ -11,6 +11,8 @@ import { boardPost } from "./board.mjs";
 import express from "express";
 import { cleanPhoto, MAX_BYTES } from "../lib/photo.mjs";
 import { VERSES } from "./scripture.mjs";
+import { THEMES, THEME_LIST } from "./themes.mjs";
+import { TRANSLATIONS, translation } from "./bible.mjs";
 import { parseCents, receiptCode, methodLabel, GIFT_METHODS } from "../public/js/pure.js";
 import { receiptEmail } from "./emails.mjs";
 import { toCsv, dollars } from "../lib/csv.mjs";
@@ -65,21 +67,30 @@ function postFields(b, now) {
 }
 
 /* the fields of a ministry's public page, cleaned for a friendlier sentence than the database's (the database holds every rule too) */
-function pageFields(b) {
+function pageFields(b, { team = false } = {}) {
   const meets = (Array.isArray(b.meets) ? b.meets : []).slice(0, 8).map((r) => ({ day: str(r && r.day, 30), time: str(r && r.time, 30), place: str(r && r.place, 120) }));
-  const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 2).map((p) => ({ id: str(p && p.id, 36).toLowerCase(), alt: str(p && p.alt, 160) }));
+  const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 12).map((p) => ({ id: str(p && p.id, 36).toLowerCase(), alt: str(p && p.alt, 160) }));
   const verse = str(b.verse, 30);
   if (verse && !Object.prototype.hasOwnProperty.call(VERSES, verse)) throw bad("Choose a verse from the list, or none.", 422, "verse_not_known");
+  /* 0012: the page's colours and its Bible. The database checks the shape; here each is checked against what this server carries. */
+  const theme = str(b.theme, 20);
+  if (theme && !Object.prototype.hasOwnProperty.call(THEMES, theme)) throw bad("Choose one of the colors on the list.", 422, "theme_not_known");
+  const bible = [...new Set((Array.isArray(b.bible) ? b.bible : []).map((x) => str(x, 20)).filter(Boolean))];
+  if (bible.length > 2) throw bad("Choose one or two Bible languages.", 422, "bible_too_many");
+  if (bible.some((x) => !translation(x))) throw bad("Choose a Bible language from the list.", 422, "bible_not_known");
   const f = { name: str(b.name, 120), city: str(b.city, 80), state: str(b.state, 2).toUpperCase(), slug: str(b.slug, 60).toLowerCase(),
     draft: { tagline: str(b.tagline, 140), about: str(b.about, 3000), meets, email: str(b.email, 254).toLowerCase(), phone: str(b.phone, 30), website: str(b.website, 200), give_url: str(b.give_url, 300), verse, photos,
       /* the profile (0013): every one optional; the database checks each */
       leader_name: str(b.leader_name, 120), leader_role: str(b.leader_role, 60), leader_bio: str(b.leader_bio, 800), mission: str(b.mission, 300), beliefs: str(b.beliefs, 2000),
       denomination: str(b.denomination, 80), founded: str(b.founded, 4), serves: str(b.serves, 160), languages: str(b.languages, 160),
       focus: (Array.isArray(b.focus) ? b.focus : []).map((x) => str(x, 20)).filter((x) => FOCUS_IDS.includes(x)).slice(0, 6),
-      template: ["church", "recovery", "mission", "mercy"].includes(str(b.template, 12)) ? str(b.template, 12) : "" } };
-  if (f.name.length < 2) throw bad("Type your ministry's name.", 422, "name_needed");
-  if (f.city.length < 2) throw bad("Type your city.", 422, "city_needed");
-  if (f.state && !STATE_CODES.includes(f.state)) throw bad("Choose your state.", 422, "state_needed");
+      template: ["church", "recovery", "mission", "mercy"].includes(str(b.template, 12)) ? str(b.template, 12) : "",
+      /* the colours, the Bible, its name and the Disciples' Authority card (0015) */
+      theme, bible, da: b.da === true, bible_name: str(b.bible_name, 40) } };
+  /* the team never changes a ministry's name or city from the page form (0016): those stay the ministry's own */
+  if (!team && f.name.length < 2) throw bad("Type your ministry's name.", 422, "name_needed");
+  if (!team && f.city.length < 2) throw bad("Type your city.", 422, "city_needed");
+  if (!team && f.state && !STATE_CODES.includes(f.state)) throw bad("Choose your state.", 422, "state_needed");
   if (f.draft.tagline.length < 5) throw bad("Write one line that says what your ministry is.", 422, "tagline_needed");
   if (f.draft.about.length < 20) throw bad("Tell people about your ministry in your own words. At least 20 letters.", 422, "about_page_needed");
   if (f.draft.email && !EMAIL.test(f.draft.email)) throw bad("That email address does not look right. Or leave it empty.", 422, "email_not_readable");
@@ -148,7 +159,8 @@ export function mount(app, { wrap, publicBase, env = process.env, now = () => Da
   }));
 
   /* ---- the ministry's public page: one form, read by a steward before anyone sees it ---------------------------------------------- */
-  get("/api/page", async (req) => ({ ...((await one(req, "select lm.page_mine() as p")).p || { exists: false }), verses: Object.entries(VERSES).map(([key, v]) => ({ key, ref: v.ref, text: v.text })) }));
+  get("/api/page", async (req) => ({ ...((await one(req, "select lm.page_mine() as p")).p || { exists: false }), verses: Object.entries(VERSES).map(([key, v]) => ({ key, ref: v.ref, text: v.text })),
+    themes: THEME_LIST.map(([key, name]) => ({ key, name })), bibles: TRANSLATIONS.map((t) => ({ id: t.id, language: t.language, native: t.native, name: t.name })) }));
   post("/api/page", async (req) => {
     const b = req.body || {}, f = pageFields(b);
     if (!f.state) { const me = await whoami(req.user); f.state = me.ministry && (me.ministry.country || "US") === "US" ? me.ministry.state : ""; }
@@ -390,6 +402,27 @@ export function mount(app, { wrap, publicBase, env = process.env, now = () => Da
     await one(req, "select lm.page_review($1, $2, $3)", [id(req.params.id), d === "approve", str((req.body || {}).note, 1000) || null]);
     return { ok: true };
   });
+  /* 0014: the team builds a verified ministry's website from the same form. The database refuses anyone not on the team. */
+  get("/api/steward/ministries", async (req) => (await one(req, "select lm.steward_ministries() as l")).l);
+  get("/api/steward/build/:id", async (req) => ({ ...(await one(req, "select lm.page_for($1) as p", [id(req.params.id)])).p,
+    verses: Object.entries(VERSES).map(([key, v]) => ({ key, ref: v.ref, text: v.text })),
+    themes: THEME_LIST.map(([key, name]) => ({ key, name })), bibles: TRANSLATIONS.map((t) => ({ id: t.id, language: t.language, native: t.native, name: t.name })) }));
+  post("/api/steward/build/:id", async (req) => {
+    const b = req.body || {}, f = pageFields(b, { team: true });
+    await slow(req, "page", 60);
+    const r = await one(req, "select lm.page_save_for($1,$2,$3::jsonb,$4) as r", [id(req.params.id), f.slug, JSON.stringify(f.draft), b.publish === true]);
+    return { ok: true, ...r.r };
+  });
+  app.post("/api/steward/build/:id/photos", express.raw({ type: ["image/jpeg", "image/png"], limit: MAX_BYTES + 4096 }), wrap(async (req, res) => {
+    need(req);
+    if (!Buffer.isBuffer(req.body) || !req.body.length) throw bad("Choose a JPEG or a PNG picture.", 415, "not_a_picture");
+    const c = cleanPhoto(req.body);
+    if (!c.ok) throw bad(c.words, c.code === "photo_too_big" ? 413 : 422, c.code);
+    await slow(req, "photo", 40);
+    const alt = str(req.query.alt, 160);
+    const r = await one(req, "select lm.photo_add_for($1,$2,$3,$4) as id", [id(req.params.id), c.type, c.bytes, alt || null]);
+    res.status(201).json({ ok: true, id: r.id, alt, width: c.width, height: c.height });
+  }));
   post("/api/steward/reports/:id/resolve", async (req) => {
     const a = str((req.body || {}).action, 8);
     if (a !== "close" && a !== "keep") throw bad("Choose close the post, or keep it.", 400, "decision_needed");

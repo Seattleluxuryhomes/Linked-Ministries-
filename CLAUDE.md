@@ -25,6 +25,12 @@ Founder, 2026-10-18: "So if a ministry wants something or needs something we nee
    a person wrote (an answer's words are in its own row and in the email, never in the event).
 5. **Light only.** A pale ground, white cards, dark words, one gold (#D97706) for lines and small labels. No dark theme, panel or
    sidebar; the only dark fill is a button (and the 44-pixel ink tile of the mark, which is a logo, drawn as an SVG). Never alarmed: no red. `tests/light-test.mjs` fails on any dark surface and on red.
+   Founder, 2026-11-12 ("a template that we can give to different ministries ... the only thing that they would have to change are the pictures
+   and colors"; asked inside linkedm.org or a separate template, and how wide the colour choice, answered: inside linkedm.org, curated themes):
+   a ministry's own page (`/m/<slug>`) and its Bible may wear **one of twelve themes** (`server/themes.mjs`, migration 0012). Each theme is one
+   accent with its shades worked out so it keeps every rule above: a pale ground, a pale band, a deep shade that reads at 7 to 1, never red.
+   The theme paints only the ministry's own part of the page (`.mpage`); the top bar, the footer and every network page keep the one gold.
+   No style attribute: a theme is a class the stylesheet carries (`node tools/make-themes.mjs`).
 6. **Plain words**, grade 8 or under, on every public sentence. `lib/plainwords.mjs` reads them in `tests/plainwords-test.mjs`. The one
    named exception is the founder's own line about the nonprofit corporation, which carries a legal name.
 7. **No AI except Eden, the writing helper (below). No payment processor. No money category. No tracking.** The board moves no money between ministries and says so. Founder,
@@ -40,7 +46,15 @@ Founder, 2026-10-18: "So if a ministry wants something or needs something we nee
    set up the 501(c)(3)"): the giving door's registration is Linked Ministries' Washington Secretary of State registration (the corporation's UBI and
    the day it was formed); the Charities Program registration is filed when the law asks for it (gifts of $50,000 a year, or anyone paid to raise
    money) and may replace the number then. The public words say "Washington state registration", which is true of either; they never say
-   "charitable solicitation registration" for a UBI. No CDN, no analytics, no Tailwind CDN, no unpkg, no font host: every face is in `public/fonts`. No inline
+   "charitable solicitation registration" for a UBI. Founder, 2026-11-12 ("make it easy for a ministry to set up their 501(c)(3) and Zeffy and start taking donations as quickly as possible"):
+   a ministry's **own** Make a donation button shows as soon as a person on the team has read its page with its own link; it does not wait
+   for Linked Ministries' giving door (the door governs only Linked Ministries' own gifts). `/take-donations` adds a step on 501(c)(3) status
+   (a church most often need not apply; others file Form 1023-EZ or 1023; not legal advice) and the page form links to it. The founder's
+   suggested gift of $1,000 from a ministry to Linked Ministries: founder, 2026-11-12, "It's a gift." It is optional and changes nothing:
+   a page is free, is read the same way and is shown the same way whether or not a ministry gives. It shows only to a ministry's own
+   people on `/me` (never on a public page, in the review queue, or in an email), and only while the giving door is open, linking to
+   `/give`. The lawyer's questions in `docs/SUGGESTED-GIFT.md` are still worth asking.
+   No CDN, no analytics, no Tailwind CDN, no unpkg, no font host: every face is in `public/fonts`. No inline
    script and no style attribute (the policy allows neither). The two banned phrases about deducting a gift (`tests/banned.mjs` names them) appear nowhere; only once
    `IRS_LETTER_DATE` is set does one sentence, the IRS's own, say a gift may be deducted. No prices or packages: the old page's are in
    `docs/OLD-PAGE.md`; whether a paid tier ever returns is the founder's decision and a lawyer's question first.
@@ -118,6 +132,51 @@ Classic, Church (when it meets first, a Visit us button), Recovery house (a Need
 Mission abroad (what it needs first, with the donation button), Food and mercy (when and where it serves first). A style is only the order of the
 same cards (`TEMPLATE_ORDER` in `server/pages.mjs`) and the first button: one gold, light only (rule 5), the ministry's own words. The style is part of
 the page's copy, read by a person with the rest (rule 2). 0013's `lm.page_clean` is kept whole as `lm.page_clean_0013`; the new one wraps it.
+
+## A ministry's Bible (migration 0015)
+
+Founder, 2026-11-12: every ministry's page "will have the Bible app ... including the language that they choose to use for the Bible".
+`/m/<slug>/bible` is the whole Bible, built on the server, in the one or two languages the ministry chose (King James Version when it chose
+none). The rules:
+
+- **The Bible's words, never ours.** Text comes only from `data/bible/<id>.json.gz`, made by `tools/import-bible.mjs` from a source file. The
+  tool takes out what is not the text (a cross-reference in brackets, a source's numbering note) and never rewrites a word. Eden never writes
+  or chooses Scripture here; rule 15 is unchanged.
+- **Only what the licence allows.** This repository is public, so a translation is carried only when its licence lets it be shared:
+  public domain, or an open licence such as CC BY-SA, named on every chapter. `data/bible/translations.json` says which; `ready: false`
+  means not carried (today: Urdu Geo Version, licence not confirmed; Reina-Valera 1909, waiting for a clean copy). The tool refuses one
+  that is not ready, and the unit test fails if its file is in the repository.
+- **Never a wrong chapter and verse.** A source with no verse numbers is numbered by place only where each chapter holds the King James
+  Version's count; any other chapter is shown without numbers, with a note saying why.
+- **Quoted Scripture is not our copy.** `tests/banned.mjs` and `tests/plainwords-test.mjs` leave out what sits inside
+  `<blockquote class="scripture">` (the Bible has a Red Sea and a man "not slack"). Each translation's credit line is the plain-words test's
+  third named exception.
+
+## Disciples' Authority on a ministry's page, and the Bible's name (migration 0015)
+
+Founder, 2026-12-08: "It needs to be easy to combine it with Disciples' Authority and allow a ministry to rebrand the Bible app." Asked how,
+answered "a switch on the page", and on the Bible: "it should say Disciples' Authority, but having the option to rebrand the website is up
+to the ministry that's applying."
+
+- **A switch, never a data link.** The page form's "We walk with people through Disciples' Authority" turns on a card on the ministry's
+  page that links to disciplesauthority.org with `?from=<slug>`. No member, answer or spiritual data moves between the two apps (Disciples'
+  Authority's own Data Constitution is untouched). Disciples' Authority does not read `from` yet; counting who sent a person there is that
+  app's own change, under its canon.
+- **The Bible says Disciples' Authority.** A ministry's Bible is called "Disciples' Authority Bible" (`BIBLE_NAME_DEFAULT`,
+  `server/bible.mjs`) on its pages and its card, unless the ministry gives it a name of its own (1 to 40 letters). The rest of the site is the
+  ministry's through its theme and pictures.
+- **Templates and themes go together.** 0014's four templates (church, recovery house, mission abroad, food and mercy) set the order of a
+  page's cards; a theme (0015) sets its colour. The Bible card and the Disciples' Authority card take their place in every template.
+
+## The team builds a verified ministry's website (migration 0016)
+
+Founder, 2026-12-08: "They have to be verified first but we should be able to build their website based on this template." Asked who builds it,
+answered "Both". A ministry starts its own from My ministry ("Start your ministry's website"); a person on the team builds one for any verified
+ministry from Review ("Build a ministry's website": the same form, `pageForm` with `team`). `lm.page_save_for` refuses anyone not on the team
+and any ministry not verified, runs the same `lm.page_clean`, never changes the ministry's name or city, and "Save and make it public" makes the page
+public at once as an approval with the team member's name (`live_by`, and a `page.approved` event marked `built_by_team`). The lead can change
+it later from My ministry; that change waits for review as before. A person on the team can see any picture. The front page has a "Start your
+ministry's website" card that explains the steps.
 
 ## Installable app
 
