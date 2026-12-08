@@ -457,6 +457,77 @@ section[aria-labelledby] h2{margin-bottom:.6em}
 .eden-sub{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .eden-free .field{margin-bottom:8px}
 
+/* /ministries: every ministry, by country (founder, 2026-11-22) */
+.dgroup{margin:28px 0}
+.dgroup h2 .quiet{font-size:15px;font-weight:500;margin-left:8px}
+.dlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.dcard{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.dcard .dbody{padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.dcard h3{margin:0}
+.dcard .place{margin:0;color:var(--gold-ink);font-weight:600;font-size:15px}
+.dphoto{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-bottom:1px solid var(--line, #e7e0d4)}
+.dneeds ul,.needs{margin:6px 0 0;padding-left:20px}
+.dneeds li,.needs li{margin:4px 0}
+.needs li .quiet{display:block;font-size:14px}
+.dcard .row{margin-top:auto;flex-wrap:wrap;gap:8px}
+
+/* the profile and the Verified badge (0013) */
+.vbadge{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;font:700 15px var(--face);color:var(--gold-ink);background:var(--gold-soft);border:1px solid var(--gold);border-radius:999px;padding:3px 12px 3px 6px;letter-spacing:0}
+.vbadge .ico{width:22px;height:22px;color:var(--gold)}
+.vbadge.small{font-size:13px;padding:2px 9px 2px 4px}
+.vbadge.small .ico{width:18px;height:18px}
+h1 .vbadge{font-size:16px;margin-left:6px}
+.vcard{border-color:var(--gold)}
+.tags{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
+.tags li{border:1px solid var(--gold);color:var(--gold-ink);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:600;background:#fff}
+.tags.small li{font-size:13px;padding:2px 9px}
+.mission .words.big{font-size:20px;line-height:1.45}
+.lead-name{margin:0 0 6px}
+.chips-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips-pick .pick{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9cfbf;border-radius:999px;padding:8px 12px;min-height:44px;cursor:pointer;background:#fff}
+.chips-pick .pick:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
+.label-like{font-weight:600;margin:0}
+.ladder{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;padding:0;counter-reset:step}
+.ladder li{text-align:center;font-size:13px;font-weight:600;color:#6b6257;border-top:4px solid #e7e0d4;padding-top:8px}
+.ladder li.done{border-top-color:var(--gold);color:var(--gold-ink)}
+.ladder li.now{border-top-color:var(--gold-ink);color:var(--ink)}
+.start{margin:18px 0}
+.start-tabs{flex-wrap:wrap;gap:8px;margin:12px 0}
+.steps-check{margin:12px 0 0;padding-left:22px}
+.steps-check li{margin:14px 0}
+.stepcheck{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.stepcheck input{width:22px;height:22px;accent-color:var(--gold)}
+.stephead{font-weight:700;font-size:18px}
+.stepcheck:has(input:checked) .stephead{text-decoration:line-through;text-decoration-color:var(--gold)}
+/* the whole pill is the target (44 pixels); the box itself is hidden and still takes the keyboard */
+.chips-pick input{position:absolute;opacity:0;width:0;height:0;margin:0}
+.chips-pick .pick{position:relative}
+.chips-pick .pick:has(input:checked) span::before{content:"✓ ";color:var(--gold-ink);font-weight:700}
+.chips-pick .pick:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+
+/* the four page styles (0014): picking one, and the small marks each style adds on the light page */
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:8px}
+.style-pick{position:relative;display:flex;flex-direction:column;gap:4px;border:1px solid #d9cfbf;border-radius:14px;padding:14px;min-height:44px;cursor:pointer;background:#fff}
+.style-pick input{position:absolute;opacity:0;width:0;height:0;margin:0}
+.style-pick:has(input:checked){border:2px solid var(--gold);background:var(--gold-soft)}
+.style-pick:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.style-name{font-weight:700}
+.style-pick:has(input:checked) .style-name::before{content:"✓ ";color:var(--gold-ink)}
+.style-blurb{font-size:14px;color:#5c5348}
+.helpnow{border:2px solid var(--gold)}
+.t-church #m-meet,.t-mercy #m-meet{font-size:24px}
+.t-church .meets li,.t-mercy .meets li{font-size:18px}
+.t-mission #m-needs{font-size:24px}
+
+/* giving everywhere (founder, 2026-11-26): a calm strip with the button, and the Safe giving promise */
+.give-strip{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:2px solid var(--gold);background:var(--gold-soft);margin:16px 0}
+.give-strip p{margin:4px 0}
+.btn.big{font-size:20px;padding:16px 28px;min-height:56px}
+.safe-giving h2{margin-top:0}
+.checks{list-style:none;padding:0;margin:12px 0}
+.checks li{position:relative;padding-left:32px;margin:12px 0;line-height:1.5}
+.checks li::before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--gold-soft);border:1px solid var(--gold);color:var(--gold-ink);font-weight:700;text-align:center;line-height:22px;font-size:14px}
+
 /* ---- a ministry's own colours (migration 0012). Only /m/<slug> and its Bible wear a theme; the network's own pages keep the one gold.
    Every theme keeps the light rules: a pale ground, a pale band, dark words, a deep shade that reads at 7 to 1, and never red. The values
    come from server/themes.mjs (node tools/make-themes.mjs writes the block between the two markers; the unit test checks they match). */

@@ -99,7 +99,41 @@ Founder, 2026-10-18: "So if a ministry wants something or needs something we nee
     authenticated in the same migration, and grant only what a signed-in person needs (0004's blanket revoke covered only what existed then).
     Whatever reads a contact address, or erases a person, runs on the service connection alone.
 
-## A ministry's Bible (migration 0012)
+## Ministries in any country, and the list of them (migration 0012)
+
+Founder, 2026-11-22: "we need to have a place where these countries and Ministries can showcase their websites and their need lists."
+A ministry has a `country` (ISO two-letter code, `COUNTRIES` in `public/js/pure.js`, 'US' for every ministry that was already here). A US
+ministry still chooses its state; anywhere else the state is empty and the city says where (`placeWords`: "Lagos, Nigeria"). Changing the
+country sends a public ministry back to be read. `/ministries` (in the top bar and the footer) lists every public ministry by country with
+its page, what it needs now (`lm.asks_public`) and its own donation link while the giving door is open (`lm.directory_public`); a ministry's
+page lists "What we need now". The board filters by country. Tests: `tests/api-countries-test.mjs`.
+
+## The profile, the Verified badge and the guide (migration 0013)
+
+Founder, 2026-11-22: "we are the LinkedIn for Ministry ... who's the leader and what they stand for, basic information, denomination ... from
+just started to pending to all the way to verified. Like Instagram without paying." The **profile** (leader's name, role and a few lines; what we
+stand for; what we believe; church family; year started; who we serve; languages; up to six things the ministry does from `FOCUS`) lives in the page's
+own copy, so a person on the team reads it with the rest of the page (rule 2). The **ladder** on My ministry: Joined -> Read by a person -> Papers
+sent -> Verified. A lead asks (`lm.verify_request`: the kind of body on paper, the number on its papers, a note); **a person on the team decides**
+(`lm.verify_decide`), writes what they checked (the public reads that line), cannot decide their own ministry, and can take a badge off with a note.
+The number is never public. A new name or country takes the badge off. The badge is free; the page says it means the papers matched a public record
+and does not mean Linked Ministries vouches for the work (the terms say the same).
+**Open question for the founder:** he asked for papers to be "verified by AI on Eden". Rule 15 keeps Eden a writing helper and rule 2 keeps a person
+deciding, so nothing here reads papers with a model. If he rules that Eden may *read* uploaded papers and *suggest* what to check (a person still
+decides), that is a new ruling to record here first.
+`/start` (also `/setup`) is the plain guide to setting up a ministry on paper: the US (state nonprofit, EIN, bylaws, Form 1023-EZ $275 or 1023 $600,
+state charity sign-up, yearly 990), Nigeria (CAC Incorporated Trustees, CAMA 2020 Part F) and anywhere else; every step links to the government's own
+page and the page says it is not legal or tax advice. Tests: `tests/api-profile-test.mjs`.
+
+## Four page styles (migration 0014)
+
+Founder, 2026-11-22: "the best website templates for new Ministries." A lead picks a style on the page form (`TEMPLATES` in `public/js/pure.js`):
+Classic, Church (when it meets first, a Visit us button), Recovery house (a Need help today card with the phone, the email and the 988 line first),
+Mission abroad (what it needs first, with the donation button), Food and mercy (when and where it serves first). A style is only the order of the
+same cards (`TEMPLATE_ORDER` in `server/pages.mjs`) and the first button: one gold, light only (rule 5), the ministry's own words. The style is part of
+the page's copy, read by a person with the rest (rule 2). 0013's `lm.page_clean` is kept whole as `lm.page_clean_0013`; the new one wraps it.
+
+## A ministry's Bible (migration 0015)
 
 Founder, 2026-11-12: every ministry's page "will have the Bible app ... including the language that they choose to use for the Bible".
 `/m/<slug>/bible` is the whole Bible, built on the server, in the one or two languages the ministry chose (King James Version when it chose
@@ -118,7 +152,7 @@ none). The rules:
   `<blockquote class="scripture">` (the Bible has a Red Sea and a man "not slack"). Each translation's credit line is the plain-words test's
   third named exception.
 
-## Disciples' Authority on a ministry's page, and the Bible's name (migration 0013)
+## Disciples' Authority on a ministry's page, and the Bible's name (migration 0015)
 
 Founder, 2026-12-08: "It needs to be easy to combine it with Disciples' Authority and allow a ministry to rebrand the Bible app." Asked how,
 answered "a switch on the page", and on the Bible: "it should say Disciples' Authority, but having the option to rebrand the website is up
@@ -131,8 +165,10 @@ to the ministry that's applying."
 - **The Bible says Disciples' Authority.** A ministry's Bible is called "Disciples' Authority Bible" (`BIBLE_NAME_DEFAULT`,
   `server/bible.mjs`) on its pages and its card, unless the ministry gives it a name of its own (1 to 40 letters). The rest of the site is the
   ministry's through its theme and pictures.
+- **Templates and themes go together.** 0014's four templates (church, recovery house, mission abroad, food and mercy) set the order of a
+  page's cards; a theme (0015) sets its colour. The Bible card and the Disciples' Authority card take their place in every template.
 
-## The team builds a verified ministry's website (migration 0014)
+## The team builds a verified ministry's website (migration 0016)
 
 Founder, 2026-12-08: "They have to be verified first but we should be able to build their website based on this template." Asked who builds it,
 answered "Both". A ministry starts its own from My ministry ("Start your ministry's website"); a person on the team builds one for any verified

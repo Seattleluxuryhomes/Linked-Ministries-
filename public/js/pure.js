@@ -34,6 +34,87 @@ export const STATES = [
 ];
 export const STATE_CODES = STATES.map((s) => s[0]);
 
+/* a ministry's profile (migration 0013). Founder, 2026-11-22: "the LinkedIn for Ministry ... who's the leader and what they stand for,
+   basic information, denomination, what their purpose is." Up to six things it does, from this list (the database holds the same list). */
+export const FOCUS = [
+  ["church", "Church"], ["recovery", "Recovery"], ["housing", "Housing"], ["food", "Food"], ["prison", "Prison"], ["youth", "Youth"],
+  ["families", "Families"], ["women", "Women"], ["men", "Men"], ["missions", "Missions"], ["persecuted", "Persecuted church"],
+  ["disaster", "Disaster help"], ["medical", "Health care"], ["education", "School"], ["worship", "Worship"], ["teaching", "Teaching"],
+  ["prayer", "Prayer"], ["outreach", "Outreach"], ["refugees", "Refugees"], ["orphans", "Orphans"],
+];
+export const FOCUS_IDS = FOCUS.map((f) => f[0]);
+export const focusLabel = (id) => (FOCUS.find((f) => f[0] === id) || [id, String(id || "")])[1];
+/* the four page styles (0014): the same light page, in the order that fits the ministry */
+export const TEMPLATES = [
+  ["", "Classic", "About you first, then what you need."],
+  ["church", "Church", "When and where you meet comes first, with a Visit us button."],
+  ["recovery", "Recovery house", "Get help today comes first: your phone and email, and the 988 line."],
+  ["mission", "Mission abroad", "What you need comes first, with your donation button."],
+  ["mercy", "Food and mercy", "When and where you serve comes first, then what you need."],
+];
+
+/* church families a lead can pick from; any other name can be typed */
+export const DENOMINATIONS = ["Non-denominational", "Baptist", "Pentecostal", "Assemblies of God", "Methodist", "Presbyterian", "Lutheran", "Anglican",
+  "Catholic", "Orthodox", "Church of God", "Nazarene", "Evangelical", "Reformed", "Seventh-day Adventist", "Mennonite", "Charismatic", "Apostolic"];
+/* the ladder to the badge, and the kinds of papers a ministry can show */
+export const VERIFY_FORMS = [
+  ["us_501c3", "A US charity with an IRS letter (501(c)(3))"], ["us_church", "A US church (churches do not need the IRS letter)"],
+  ["us_state_nonprofit", "A US nonprofit registered with a state"], ["ng_incorporated_trustees", "Nigeria: incorporated trustees (CAC)"],
+  ["other_registered", "Registered with the government in another country"], ["other", "Something else (tell us below)"],
+];
+export const verifyFormLabel = (id) => (VERIFY_FORMS.find((f) => f[0] === id) || [id, String(id || "")])[1];
+
+/* every country a ministry can be in (ISO 3166-1 two-letter codes and their English names). Founder, 2026-11-22: ministries in
+   Nigeria, Pakistan and everywhere else join the same way. A US ministry also chooses its state; elsewhere the city says where. */
+export const COUNTRIES = [
+  ["AF","Afghanistan"], ["AX","Åland Islands"], ["AL","Albania"], ["DZ","Algeria"], ["AS","American Samoa"], ["AD","Andorra"],
+  ["AO","Angola"], ["AI","Anguilla"], ["AG","Antigua & Barbuda"], ["AR","Argentina"], ["AM","Armenia"], ["AW","Aruba"], ["AU","Australia"],
+  ["AT","Austria"], ["AZ","Azerbaijan"], ["BS","Bahamas"], ["BH","Bahrain"], ["BD","Bangladesh"], ["BB","Barbados"], ["BY","Belarus"],
+  ["BE","Belgium"], ["BZ","Belize"], ["BJ","Benin"], ["DY","Benin"], ["BM","Bermuda"], ["BT","Bhutan"], ["BO","Bolivia"],
+  ["BA","Bosnia & Herzegovina"], ["BW","Botswana"], ["BR","Brazil"], ["VG","British Virgin Islands"], ["BN","Brunei"], ["BG","Bulgaria"],
+  ["BF","Burkina Faso"], ["HV","Burkina Faso"], ["BI","Burundi"], ["KH","Cambodia"], ["CM","Cameroon"], ["CA","Canada"],
+  ["CV","Cape Verde"], ["BQ","Caribbean Netherlands"], ["KY","Cayman Islands"], ["CF","Central African Republic"], ["TD","Chad"],
+  ["CL","Chile"], ["CN","China"], ["CX","Christmas Island"], ["CC","Cocos (Keeling) Islands"], ["CO","Colombia"], ["KM","Comoros"],
+  ["CD","Congo (DRC)"], ["ZR","Congo (DRC)"], ["CG","Congo (Republic)"], ["CK","Cook Islands"], ["CR","Costa Rica"],
+  ["CI","Côte d'Ivoire"], ["HR","Croatia"], ["CU","Cuba"], ["AN","Curaçao"], ["CW","Curaçao"], ["CY","Cyprus"], ["CZ","Czechia"],
+  ["DK","Denmark"], ["DJ","Djibouti"], ["DM","Dominica"], ["DO","Dominican Republic"], ["EC","Ecuador"], ["EG","Egypt"],
+  ["SV","El Salvador"], ["GQ","Equatorial Guinea"], ["ER","Eritrea"], ["EE","Estonia"], ["SZ","Eswatini"], ["ET","Ethiopia"],
+  ["FK","Falkland Islands"], ["FO","Faroe Islands"], ["FJ","Fiji"], ["FI","Finland"], ["FR","France"], ["FX","France"],
+  ["GF","French Guiana"], ["PF","French Polynesia"], ["GA","Gabon"], ["GM","Gambia"], ["GE","Georgia"], ["DD","Germany"], ["DE","Germany"],
+  ["GH","Ghana"], ["GI","Gibraltar"], ["GR","Greece"], ["GL","Greenland"], ["GD","Grenada"], ["GP","Guadeloupe"], ["GU","Guam"],
+  ["GT","Guatemala"], ["GG","Guernsey"], ["GN","Guinea"], ["GW","Guinea-Bissau"], ["GY","Guyana"], ["HT","Haiti"], ["HN","Honduras"],
+  ["HK","Hong Kong SAR China"], ["HU","Hungary"], ["IS","Iceland"], ["IN","India"], ["ID","Indonesia"], ["IR","Iran"], ["IQ","Iraq"],
+  ["IE","Ireland"], ["IM","Isle of Man"], ["IL","Israel"], ["IT","Italy"], ["JM","Jamaica"], ["JP","Japan"], ["JE","Jersey"],
+  ["JO","Jordan"], ["KZ","Kazakhstan"], ["KE","Kenya"], ["KI","Kiribati"], ["KW","Kuwait"], ["KG","Kyrgyzstan"], ["LA","Laos"],
+  ["LV","Latvia"], ["LB","Lebanon"], ["LS","Lesotho"], ["LR","Liberia"], ["LY","Libya"], ["LI","Liechtenstein"], ["LT","Lithuania"],
+  ["LU","Luxembourg"], ["MO","Macao SAR China"], ["MG","Madagascar"], ["MW","Malawi"], ["MY","Malaysia"], ["MV","Maldives"], ["ML","Mali"],
+  ["MT","Malta"], ["MH","Marshall Islands"], ["MQ","Martinique"], ["MR","Mauritania"], ["MU","Mauritius"], ["YT","Mayotte"],
+  ["MX","Mexico"], ["FM","Micronesia"], ["MD","Moldova"], ["MC","Monaco"], ["MN","Mongolia"], ["ME","Montenegro"], ["MS","Montserrat"],
+  ["MA","Morocco"], ["MZ","Mozambique"], ["BU","Myanmar"], ["MM","Myanmar"], ["NA","Namibia"], ["NR","Nauru"], ["NP","Nepal"],
+  ["NL","Netherlands"], ["NC","New Caledonia"], ["NZ","New Zealand"], ["NI","Nicaragua"], ["NE","Niger"], ["NG","Nigeria"], ["NU","Niue"],
+  ["NF","Norfolk Island"], ["KP","North Korea"], ["MK","North Macedonia"], ["MP","Northern Mariana Islands"], ["NO","Norway"],
+  ["OM","Oman"], ["PK","Pakistan"], ["PW","Palau"], ["PS","Palestinian Territories"], ["PA","Panama"], ["PG","Papua New Guinea"],
+  ["PY","Paraguay"], ["PE","Peru"], ["PH","Philippines"], ["PN","Pitcairn Islands"], ["PL","Poland"], ["PT","Portugal"],
+  ["PR","Puerto Rico"], ["QA","Qatar"], ["RE","Réunion"], ["RO","Romania"], ["RU","Russia"], ["SU","Russia"], ["RW","Rwanda"],
+  ["WS","Samoa"], ["SM","San Marino"], ["ST","São Tomé & Príncipe"], ["SA","Saudi Arabia"], ["SN","Senegal"], ["CS","Serbia"],
+  ["RS","Serbia"], ["YU","Serbia"], ["SC","Seychelles"], ["SL","Sierra Leone"], ["SG","Singapore"], ["SX","Sint Maarten"],
+  ["SK","Slovakia"], ["SI","Slovenia"], ["SB","Solomon Islands"], ["SO","Somalia"], ["ZA","South Africa"],
+  ["GS","South Georgia & South Sandwich Islands"], ["KR","South Korea"], ["SS","South Sudan"], ["ES","Spain"], ["LK","Sri Lanka"],
+  ["BL","St. Barthélemy"], ["SH","St. Helena"], ["KN","St. Kitts & Nevis"], ["LC","St. Lucia"], ["MF","St. Martin"],
+  ["PM","St. Pierre & Miquelon"], ["VC","St. Vincent & Grenadines"], ["SD","Sudan"], ["SR","Suriname"], ["SJ","Svalbard & Jan Mayen"],
+  ["SE","Sweden"], ["CH","Switzerland"], ["SY","Syria"], ["TW","Taiwan"], ["TJ","Tajikistan"], ["TZ","Tanzania"], ["TH","Thailand"],
+  ["TL","Timor-Leste"], ["TP","Timor-Leste"], ["TG","Togo"], ["TK","Tokelau"], ["TO","Tonga"], ["TT","Trinidad & Tobago"],
+  ["TN","Tunisia"], ["TR","Türkiye"], ["TM","Turkmenistan"], ["TC","Turks & Caicos Islands"], ["TV","Tuvalu"],
+  ["VI","U.S. Virgin Islands"], ["UG","Uganda"], ["UA","Ukraine"], ["AE","United Arab Emirates"], ["GB","United Kingdom"],
+  ["UK","United Kingdom"], ["US","United States"], ["UY","Uruguay"], ["UZ","Uzbekistan"], ["NH","Vanuatu"], ["VU","Vanuatu"],
+  ["VA","Vatican City"], ["VE","Venezuela"], ["VD","Vietnam"], ["VN","Vietnam"], ["WF","Wallis & Futuna"], ["EH","Western Sahara"],
+  ["YD","Yemen"], ["YE","Yemen"], ["ZM","Zambia"], ["RH","Zimbabwe"], ["ZW","Zimbabwe"]
+];
+export const COUNTRY_CODES = COUNTRIES.map((c) => c[0]);
+export const countryName = (code) => (COUNTRIES.find((c) => c[0] === code) || [code, String(code || "")])[1];
+/** where a ministry or a post is, in words: "Seattle, WA" in the US, "Lagos, Nigeria" anywhere else */
+export const placeWords = (city, state, country) => (!country || country === "US" ? (state ? `${city}, ${state}` : String(city || "")) : `${city}, ${countryName(country)}`);
+
 /* "2026-10-18" or an ISO time -> "October 18, 2026" (the calendar day in UTC, the same on every machine) */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export function dateWords(v) {
@@ -134,6 +215,8 @@ export const WORDS = {
   fieldName: "Ministry name",
   fieldCity: "City",
   fieldState: "State",
+  fieldCountry: "Country",
+  filterCountry: "Country",
   fieldAbout: "What your ministry does",
   fieldAboutHelp: "A few plain sentences. A person reads this. Other ministries do not see it.",
   fieldWebsite: "Website (if you have one)",
@@ -278,6 +361,57 @@ export const WORDS = {
   pageEmail: "Email",
   pagePhone: "Phone",
   pageWebsite: "Website",
+  verifyQueueHead: "Asking for the badge",
+  verifyQueueHelp: "Check each ministry's papers against a public record before you give the badge. You cannot check your own ministry.",
+  verifyHowTo: "Check a US charity in the IRS search (apps.irs.gov/app/eos). Check a US nonprofit in its state's list. Check a Nigerian group in the CAC search (search.cac.gov.ng). Or ask the ministry to email its papers.",
+  verifyChecked: "What you checked",
+  verifyCheckedHelp: "The public reads this line. Like: EIN found in the IRS list of tax-exempt groups.",
+  verifyNote: "A note for the ministry, if not yet",
+  verifyNoteHelp: "Say what is missing. The ministry reads it.",
+  verifyGrant: "Give the Verified badge",
+  verifyNotYetBtn: "Not yet",
+  verifyGranted: "The ministry now has the Verified badge.",
+  verifyNotYet: "Sent back with your note.",
+  verifiedListHead: "Ministries with the badge",
+  verifyRemove: "Take the badge off",
+  verifyRemoveNote: "Why (the ministry reads this)",
+  verifyRemoved: "The badge was taken off.",
+  templateHead: "Pick a style for your page",
+  templateHelp: "Each style puts different things first. Your words stay the same. You can change it any time.",
+  profileHead: "About your ministry",
+  profileHelp: "This is your ministry's profile. All of it is optional. A person at Linked Ministries reads it with the rest of your page.",
+  fieldLeaderName: "Who leads it",
+  fieldLeaderRole: "Their role",
+  fieldLeaderRoleHelp: "Like Pastor, Director or Founder.",
+  fieldLeaderBio: "A few lines about them",
+  fieldMission: "What you stand for",
+  fieldMissionHelp: "One or two lines. Why does your ministry exist?",
+  fieldBeliefs: "What you believe",
+  fieldBeliefsHelp: "Your statement of faith, in your own words.",
+  fieldDenomination: "Church family",
+  fieldDenominationHelp: "Pick one, or type your own. Leave it empty if you would rather not say.",
+  fieldFounded: "Year you started",
+  fieldServes: "Who you serve",
+  fieldServesHelp: "Like: men coming out of prison, or families who lost their homes.",
+  fieldLanguages: "Languages you use",
+  fieldFocus: "What you do",
+  fieldFocusHelp: "Choose up to six.",
+  ladderHead: "Your badge",
+  ladderJoined: "Joined",
+  ladderRead: "Read by a person",
+  ladderSent: "Papers sent",
+  ladderVerified: "Verified",
+  ladderWhy: "The Verified badge is free. A person at Linked Ministries checks your papers against a public record. Then your page and the list of ministries show the badge.",
+  ladderWaitRead: "A person at Linked Ministries reads your ministry first. Then you can ask for the badge.",
+  ladderAsk: "Ask for the badge",
+  ladderForm: "What your ministry is on paper",
+  ladderNumber: "The number on your papers",
+  ladderNumberHelp: "Like an EIN, or a registration number. Only the Linked Ministries team sees it.",
+  ladderMessage: "Anything the team should know",
+  ladderMessageHelp: "Where they can see your papers, or who to call.",
+  ladderSentNote: "Sent. A person at Linked Ministries will check your papers. This can take a few days.",
+  ladderVerifiedNote: "Your ministry has the Verified badge.",
+  ladderGuide: "Not registered yet? See how to set up your ministry, step by step.",
   pageGive: "Your donation link",
   pageGiveHelp: "A link to your own donation page, like a Zeffy page. Your page then shows a Make a donation button. Linked Ministries never touches those donations.",
   pageGiveHow: "No donation page yet? See how to set one up",

@@ -1,4 +1,4 @@
--- 0014 — a person at Linked Ministries can build a verified ministry's website for it, from the same form and the same rules.
+-- 0016 — a person at Linked Ministries can build a verified ministry's website for it, from the same form and the same rules.
 -- Founder, 2026-12-08: "They have to be verified first but we should be able to build their website based on this template." Asked who builds
 -- it after verification, answered: "Both" (the ministry on My ministry, and the Linked Ministries team on Review).
 --
@@ -16,7 +16,7 @@
 create function lm.steward_ministries() returns jsonb language plpgsql stable security definer set search_path = lm, app, pg_temp as $$
 begin
   if not lm.is_steward() then raise exception 'steward_required' using hint = 'Only a person on the Linked Ministries team can do that.'; end if;
-  return (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'city', m.city, 'state', m.state,
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'city', m.city, 'state', m.state, 'country', m.country,
             'page', case when g.id is null then null else jsonb_build_object('slug', g.slug, 'state', g.state, 'has_live', g.live is not null) end) order by m.name), '[]'::jsonb)
           from lm.ministries m left join lm.pages g on g.ministry_id = m.id where m.status = 'public');
 end $$;
@@ -30,11 +30,11 @@ begin
   if m.id is null or m.status <> 'public' then raise exception 'ministry_not_public' using hint = 'Read the ministry first. Its website can be built once it is verified.'; end if;
   select * into g from lm.pages where ministry_id = m.id;
   if g.id is null then
-    return jsonb_build_object('exists', false, 'suggested_slug', lm.page_slug_for(m.name), 'ministry', jsonb_build_object('id', m.id, 'name', m.name, 'city', m.city, 'state', m.state, 'status', m.status));
+    return jsonb_build_object('exists', false, 'suggested_slug', lm.page_slug_for(m.name), 'ministry', jsonb_build_object('id', m.id, 'name', m.name, 'city', m.city, 'state', m.state, 'country', m.country, 'status', m.status));
   end if;
   return jsonb_build_object('exists', true, 'slug', g.slug, 'slug_edits', g.slug_edits, 'slug_locked', g.live is not null or g.slug_edits >= 1,
     'state', g.state, 'review_note', g.review_note, 'draft', g.draft, 'has_live', g.live is not null, 'live_at', g.live_at, 'public', g.live is not null,
-    'ministry', jsonb_build_object('id', m.id, 'name', m.name, 'city', m.city, 'state', m.state, 'status', m.status));
+    'ministry', jsonb_build_object('id', m.id, 'name', m.name, 'city', m.city, 'state', m.state, 'country', m.country, 'status', m.status));
 end $$;
 
 -- a picture for a verified ministry's page, added by the team
